@@ -1421,3 +1421,98 @@ footer .wrap {
     right: max(18px, calc(50% - 340px + 14px));
   }
 }
+
+/* === v3.8.4: Crisp conbini-list-inspired top order (count+sources -> sort+edit -> search+fx+filter -> region -> cat) === */
+.result-bar--compact {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  padding: 6px 0 8px !important;
+  margin: 0 !important;
+}
+.result-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+.sort-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+.sort-ctl, #sortCtl {
+  display: inline-flex !important;
+  align-items: center !important;
+  background: #ECEFF4 !important;
+  border: 1px solid #DFE4EC !important;
+  border-radius: 999px !important;
+  padding: 2px !important;
+  gap: 1px !important;
+}
+.sort-ctl .sort-btn {
+  border: none !important;
+  background: transparent !important;
+  color: #526071 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+}
+.sort-ctl .sort-btn.is-active,
+.sort-ctl .sort-btn[aria-pressed="true"] {
+  background: #111827 !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+.edit-btn, #editToggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #1E293B !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  line-height: 1.2 !important;
+}
+.edit-btn.is-active, #editToggle.is-active {
+  background: #E11D48 !important;
+  border-color: #E11D48 !important;
+  color: #FFFFFF !important;
+}
+.toolbar {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  margin-bottom: 10px !important;
+}
+
+/* === v3.8.5: Unified 12px radius on boxed controls (search/fx/filter/region/cat/cards), pills ONLY on sort/edit/count === */
+.search-box,
+.search-input,
+#searchInput,
+.fx-btn,
+#fxBtn,
+.filter-btn,
+#filterBtn,
+.region-chip,
+.cat-chip,
+.opt-chip,
+.place-card {
+  border-radius: 12px !important;
+}
+.sort-ctl,
+#sortCtl,
+.sort-ctl .sort-btn,
+.edit-btn,
+#editToggle {
+  border-radius: 999px !important;
+}
