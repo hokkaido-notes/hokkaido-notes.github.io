@@ -1,11 +1,13 @@
 /* =========================================================
-   홋카이도 여행 가이드 v3.7 — app.js
+   홋카이도 여행 가이드 v3.8 — app.js
    - 단일 탐색 화면: 계절 알약(전체/봄/여름/가을/겨울) + 지역 바 + 테마 칩 + 검색 + 필터
    - 고정 툴바(검색·지역·카테고리)가 스크롤해도 헤더 아래에 따라옴
    - 카드: 사진 위 계절 배지 + 특성 배지, 가격 이중 표기(¥ / 약 ___원), + / ✓ 찜 토글, ✓ 다녀옴 칩
    - 우하단 플로팅 찜 버튼 → 찜/다녀온 곳 시트 (localStorage: hokkaido-travel-wishlist-v1 · hokkaido-travel-visited-v1)
    - 상세 바텀 시트: 요약 칩 · 하이라이트 · 실전 팁 · 찾아가기 · 예약 · 투어 · 근처 같이 묶기 · 출처
    - 환율: 미니앱은 오프라인 기준값, 배포 사이트는 실시간 fetch (실패 시 원화 숨김)
+   - v3.8: 정렬(추천순·카테고리순·가나다순 · hokkaido-travel-sort-v1) · 편집 모드(✕ 숨기기 · 📷 사진 변경)
+           숨긴 장소(hokkaido-travel-hidden-v1) · 사용자 사진(hokkaido-travel-photos-v1)
    ========================================================= */
 (function () {
   "use strict";
@@ -41,6 +43,12 @@
   };
   var STORAGE_KEY = "hokkaido-travel-wishlist-v1";
   var VISITED_KEY = "hokkaido-travel-visited-v1";
+  var HIDDEN_KEY = "hokkaido-travel-hidden-v1";
+  var PHOTOS_KEY = "hokkaido-travel-photos-v1";
+  var SORT_KEY = "hokkaido-travel-sort-v1";
+  var SORT_MODES = ["recommended", "category", "name"];
+  var PHOTO_MAX_WIDTH = 480;
+  var PHOTO_JPEG_QUALITY = 0.72;
   var CAT_EMOJI = {
     "관광지": "🗺️", "맛집": "🍜", "카페": "☕",
     "축제·행사": "🎉", "기념품": "🎁", "공연·문화": "🎭", "투어": "🚌"
@@ -50,6 +58,11 @@
   var state = { season: "all", region: "all", category: "all", theme: "all", sns: false, updated: false, query: "" };
   var wishlist = new Set(loadWishlist());
   var visited = new Set(loadVisited());
+  var hidden = new Set(loadHidden());
+  var customPhotos = loadPhotos();
+  var sortMode = loadSort();
+  var editMode = false;
+  var photoTargetId = null;
   var wishSheetTab = "wish";
   var currentModalId = null;
   var lastFocused = null;
@@ -190,6 +203,90 @@
     }
   }
 
+  /* ---------- 숨긴 장소 · 사용자 사진 · 정렬 (v3.8 개인화 · 키 완전 분리) ---------- */
+  function loadHidden() {
+    try {
+      var raw = localStorage.getItem(HIDDEN_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (x) { return typeof x === "string"; });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHidden() {
+    try {
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify(Array.from(hidden)));
+    } catch (e) {
+      /* localStorage를 쓸 수 없을 때는 조용히 넘어감 */
+    }
+  }
+
+  function loadPhotos() {
+    try {
+      var raw = localStorage.getItem(PHOTOS_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) return {};
+      var out = {};
+      Object.keys(obj).forEach(function (k) {
+        var v = obj[k];
+        if (typeof v === "string" && v.indexOf("data:image/") === 0) out[k] = v;
+      });
+      return out;
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function savePhotos() {
+    try {
+      if (Object.keys(customPhotos).length) {
+        localStorage.setItem(PHOTOS_KEY, JSON.stringify(customPhotos));
+      } else if (typeof localStorage.removeItem === "function") {
+        localStorage.removeItem(PHOTOS_KEY);
+      } else {
+        localStorage.setItem(PHOTOS_KEY, "{}");
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loadSort() {
+    try {
+      var v = localStorage.getItem(SORT_KEY);
+      if (SORT_MODES.indexOf(v) !== -1) return v;
+    } catch (e) {
+      /* 기본값 사용 */
+    }
+    return "recommended";
+  }
+
+  function saveSort() {
+    try {
+      localStorage.setItem(SORT_KEY, sortMode);
+    } catch (e) {
+      /* localStorage를 쓸 수 없을 때는 조용히 넘어감 */
+    }
+  }
+
+  function visibleData() {
+    return DATA.filter(function (d) { return !hidden.has(d.id); });
+  }
+
+  function visibleCount(predicate) {
+    var list = visibleData();
+    if (!predicate) return list.length;
+    return list.filter(predicate).length;
+  }
+
+  function imageSrcOf(item) {
+    if (item && customPhotos[item.id]) return customPhotos[item.id];
+    return (item && item.image) || "";
+  }
+
   /* =========================================================
      플레이스홀더 (사진이 없는 항목용 파스텔 틴트 + 얇은 선 아이콘)
      ========================================================= */
@@ -213,8 +310,9 @@
   }
 
   function thumbHTML(item) {
-    if (item.image) {
-      return '<img src="' + esc(item.image) + '" alt="" loading="lazy" decoding="async">';
+    var src = imageSrcOf(item);
+    if (src) {
+      return '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">';
     }
     return placeholderHTML(item, "thumb");
   }
@@ -316,6 +414,7 @@
   function getFiltered() {
     var q = state.query.trim().toLowerCase();
     return DATA.filter(function (item) {
+      if (hidden.has(item.id)) return false;
       if (!seasonMatches(item, state.season)) return false;
       if (state.region !== "all" && item.region !== state.region) return false;
       if (state.category !== "all" && item.category !== state.category) return false;
@@ -327,10 +426,43 @@
     });
   }
 
+  var CAT_ORDER = {};
+  CATEGORIES.forEach(function (c, i) { CAT_ORDER[c] = i; });
+  var DATA_INDEX = {};
+  DATA.forEach(function (d, i) { DATA_INDEX[d.id] = i; });
+
+  function traitRank(item) {
+    /* essential(필수 명소)·snsPick(SNS 추천) 항목을 같은 카테고리 안에서 먼저 */
+    return (item.mustSee || item.hotPick) ? 0 : 1;
+  }
+
   function sortForDisplay(list) {
-    if (state.season === "all") return list;
-    return list.slice().sort(function (a, b) {
-      return (isSeasonSpecific(b) ? 1 : 0) - (isSeasonSpecific(a) ? 1 : 0);
+    var base = list.slice();
+    if (sortMode === "name") {
+      /* 가나다순: 한국어 이름 기준 */
+      return base.sort(function (a, b) {
+        var c = String(a.name).localeCompare(String(b.name), "ko");
+        if (c !== 0) return c;
+        return (DATA_INDEX[a.id] || 0) - (DATA_INDEX[b.id] || 0);
+      });
+    }
+    if (sortMode === "category") {
+      /* 카테고리순: 관광지 → 맛집 → 카페 → 축제·행사 → 기념품 → 공연·문화 → 투어, 같은 카테고리 안에서 필수 명소·SNS 추천 먼저 */
+      return base.sort(function (a, b) {
+        var ca = CAT_ORDER[a.category] === undefined ? 99 : CAT_ORDER[a.category];
+        var cb = CAT_ORDER[b.category] === undefined ? 99 : CAT_ORDER[b.category];
+        if (ca !== cb) return ca - cb;
+        var ta = traitRank(a), tb = traitRank(b);
+        if (ta !== tb) return ta - tb;
+        return (DATA_INDEX[a.id] || 0) - (DATA_INDEX[b.id] || 0);
+      });
+    }
+    /* 추천순(기본): v3.7과 동일 — 계절 선택 시 그 계절 한정 항목이 각 지역 섹션 앞쪽에 먼저 */
+    if (state.season === "all") return base;
+    return base.sort(function (a, b) {
+      var d = (isSeasonSpecific(b) ? 1 : 0) - (isSeasonSpecific(a) ? 1 : 0);
+      if (d !== 0) return d;
+      return (DATA_INDEX[a.id] || 0) - (DATA_INDEX[b.id] || 0);
     });
   }
 
@@ -338,8 +470,8 @@
      컨트롤 빌드 & 동기화
      ========================================================= */
   function seasonCount(key) {
-    if (key === "all") return DATA.length;
-    return DATA.filter(function (d) { return seasonMatches(d, key); }).length;
+    if (key === "all") return visibleCount();
+    return visibleCount(function (d) { return seasonMatches(d, key); });
   }
 
   function buildSeasonTabs() {
@@ -354,7 +486,7 @@
   function buildRegionBar() {
     var html = '<button class="region-chip" type="button" data-region="all" aria-pressed="false">전체</button>';
     REGIONS.forEach(function (r) {
-      var n = DATA.filter(function (d) { return d.region === r; }).length;
+      var n = visibleCount(function (d) { return d.region === r; });
       html += '<button class="region-chip" type="button" data-region="' + esc(r) + '" aria-pressed="false">' +
         esc(r) + '<span class="region-count">' + n + "</span></button>";
     });
@@ -373,7 +505,7 @@
   function buildFilterOptions() {
     var html = '<button class="opt-chip" type="button" data-filter-cat="all">전체</button>';
     CATEGORIES.forEach(function (c) {
-      var n = DATA.filter(function (d) { return d.category === c; }).length;
+      var n = visibleCount(function (d) { return d.category === c; });
       html += '<button class="opt-chip" type="button" data-filter-cat="' + esc(c) + '">' +
         '<span class="opt-emoji" aria-hidden="true">' + CAT_EMOJI[c] + '</span> ' + esc(c) + ' <span class="opt-count">' + n + "</span></button>";
     });
@@ -387,7 +519,7 @@
 
     var th = '<button class="opt-chip" type="button" data-filter-theme="all">전체</button>';
     THEMES.forEach(function (t) {
-      var n = DATA.filter(function (d) { return (d.themes || []).indexOf(t.key) !== -1; }).length;
+      var n = visibleCount(function (d) { return (d.themes || []).indexOf(t.key) !== -1; });
       th += '<button class="opt-chip" type="button" data-filter-theme="' + t.key + '"><span class="theme-dot" style="background:' + t.color + '" aria-hidden="true"></span>' + esc(t.label) + ' <span class="opt-count">' + n + "</span></button>";
     });
     $("#filterThemes").innerHTML = th;
@@ -437,11 +569,49 @@
     });
 
     $("#searchClear").hidden = !state.query;
-    var total = DATA.length;
+
+    /* v3.8: 정렬 · 편집 모드 · 숨긴 장소/사진 초기화 상태 */
+    $$("#sortCtl .sort-btn").forEach(function (btn) {
+      var active = btn.getAttribute("data-sort") === sortMode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    var editBtn = $("#editToggle");
+    if (editBtn) {
+      editBtn.textContent = editMode ? "완료" : "편집";
+      editBtn.classList.toggle("is-active", editMode);
+      editBtn.setAttribute("aria-pressed", editMode ? "true" : "false");
+    }
+    if (document.body && document.body.classList) document.body.classList.toggle("is-editing", editMode);
+    var tip = $("#editTip");
+    if (tip) tip.hidden = !editMode;
+
+    var hiddenN = hidden.size;
+    var restoreLabel = "숨긴 장소 " + hiddenN + "곳 복원";
+    var filterRestore = $("#filterHiddenRestore");
+    if (filterRestore) filterRestore.textContent = restoreLabel;
+    var sortRestore = $("#hiddenRestore");
+    if (sortRestore) {
+      sortRestore.textContent = restoreLabel;
+      sortRestore.hidden = !(editMode && hiddenN > 0);
+    }
+    var fhs = $("#filterHiddenStrip");
+    if (fhs) fhs.hidden = hiddenN === 0;
+    var photoN = Object.keys(customPhotos).length;
+    var pr = $("#photosReset");
+    if (pr) {
+      pr.textContent = "사진 초기화";
+      pr.hidden = !(editMode && photoN > 0);
+    }
+
+    var total = visibleCount();
+    var note = $(".header-note");
+    if (note) note.textContent = "2026–27 · " + total + "곳";
     var count = $("#resultsMeta");
     var txt = "전체 " + total + "곳";
     if (lastCount !== total) txt = total + "곳 중 <strong>" + lastCount + "</strong>곳";
-    if (state.season !== "all") txt += " · " + SEASON_LABEL[state.season] + " 한정 먼저";
+    if (state.season !== "all" && sortMode === "recommended") txt += " · " + SEASON_LABEL[state.season] + " 한정 먼저";
+    if (hiddenN > 0) txt += " · 숨김 " + hiddenN;
     count.innerHTML = txt;
 
     var fc = activeFilterCount();
@@ -472,15 +642,22 @@
     var saved = wishlist.has(item.id);
     var been = visited.has(item.id);
     var price = priceBlockHTML(item);
-    return '<article class="place-card' + (saved ? " is-saved" : "") + (been ? " is-visited" : "") + '" data-id="' + esc(item.id) + '">' +
+    var editCls = editMode ? " is-editing" : "";
+    return '<article class="place-card' + (saved ? " is-saved" : "") + (been ? " is-visited" : "") + editCls + '" data-id="' + esc(item.id) + '">' +
+      '<div class="card-media">' +
+      '<button class="card-media-open" type="button" data-open="' + esc(item.id) + '" tabindex="-1" aria-label="' + esc(item.name) + ' 상세 보기">' +
+      thumbHTML(item) + badgesHTML(item) +
+      "</button>" +
+      (editMode ? '<button class="card-photo-btn" type="button" data-photo="' + esc(item.id) + '" aria-label="' + esc(item.name) + ' 사진 변경">📷 변경</button>' : "") +
+      "</div>" +
       '<button class="card-open" type="button" data-open="' + esc(item.id) + '" aria-haspopup="dialog" aria-label="' + esc(item.name) + ' 상세 보기">' +
-      '<span class="card-media">' + thumbHTML(item) + badgesHTML(item) + "</span>" +
       '<span class="card-info">' +
       '<span class="card-title">' + esc(item.name) + "</span>" +
       '<span class="card-meta">' + cardMetaHTML(item) + "</span>" +
       (price ? '<span class="card-price-row">' + price + "</span>" : "") +
       "</span>" +
       "</button>" +
+      (editMode ? '<button class="card-hide-btn" type="button" data-hide="' + esc(item.id) + '" aria-label="' + esc(item.name) + ' 목록에서 숨기기">✕</button>' : "") +
       wishBtnHTML(item, saved) +
       "</article>";
   }
@@ -561,6 +738,139 @@
     var input = $("#searchInput");
     if (input) input.value = "";
     render();
+  }
+
+  /* =========================================================
+     v3.8 개인화 동작: 정렬 · 편집 모드 · 숨기기/복원 · 사진 교체
+     ========================================================= */
+  function setSortMode(mode) {
+    if (SORT_MODES.indexOf(mode) === -1) return;
+    sortMode = mode;
+    saveSort();
+    render();
+  }
+
+  function setEditMode(on) {
+    editMode = !!on;
+    if (!editMode) photoTargetId = null;
+    render();
+  }
+
+  function refreshCountsAndRender() {
+    buildSeasonTabs();
+    buildRegionBar();
+    buildFilterOptions();
+    render();
+  }
+
+  function hideItem(id) {
+    var item = findById(id);
+    if (!item || hidden.has(id)) return;
+    hidden.add(id);
+    saveHidden();
+    refreshCountsAndRender();
+    showToast("목록에서 숨겼어요 · 숨긴 장소 " + hidden.size + "곳");
+  }
+
+  function restoreHidden() {
+    if (!hidden.size) return;
+    var n = hidden.size;
+    hidden.clear();
+    saveHidden();
+    refreshCountsAndRender();
+    showToast("숨긴 장소 " + n + "곳을 모두 복원했어요");
+  }
+
+  function resizePhotoToDataUrl(img) {
+    var w = Number(img.naturalWidth || img.width) || 0;
+    var h = Number(img.naturalHeight || img.height) || 0;
+    if (!w || !h) return "";
+    var scale = Math.min(1, PHOTO_MAX_WIDTH / w);
+    var cw = Math.max(1, Math.round(w * scale));
+    var ch = Math.max(1, Math.round(h * scale));
+    var canvas = document.createElement("canvas");
+    canvas.width = cw;
+    canvas.height = ch;
+    var ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) return "";
+    try {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(img, 0, 0, cw, ch);
+      return canvas.toDataURL("image/jpeg", PHOTO_JPEG_QUALITY);
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function applyPhotoData(id, dataUrl) {
+    if (!dataUrl || dataUrl.indexOf("data:image/") !== 0) {
+      showToast("사진을 바꾸지 못했어요");
+      return;
+    }
+    var hadPrev = Object.prototype.hasOwnProperty.call(customPhotos, id);
+    var prev = customPhotos[id];
+    customPhotos[id] = dataUrl;
+    if (!savePhotos()) {
+      if (hadPrev) customPhotos[id] = prev;
+      else delete customPhotos[id];
+      showToast("저장 공간이 부족해요. 일부 사진을 복원해 주세요");
+      return;
+    }
+    render();
+    if (currentModalId === id) setModalCover(findById(id));
+    showToast("사진을 바꿨어요");
+  }
+
+  function resetPhotos() {
+    if (!Object.keys(customPhotos).length) return;
+    customPhotos = {};
+    savePhotos();
+    render();
+    if (currentModalId) setModalCover(findById(currentModalId));
+    showToast("사진을 초기화했어요");
+  }
+
+  function handlePhotoFile() {
+    var input = $("#photoInput");
+    var file = input && input.files && input.files[0];
+    var id = photoTargetId;
+    photoTargetId = null;
+    if (!file || !id) return;
+    input.value = "";
+    if (typeof FileReader === "undefined" || typeof Image === "undefined") {
+      showToast("이 브라우저에서는 사진을 바꿀 수 없어요");
+      return;
+    }
+    try {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var out = "";
+          try { out = resizePhotoToDataUrl(img); } catch (e) { out = ""; }
+          applyPhotoData(id, out);
+        };
+        img.onerror = function () { showToast("사진을 읽지 못했어요"); };
+        img.src = String(reader.result || "");
+      };
+      reader.onerror = function () { showToast("사진을 읽지 못했어요"); };
+      reader.readAsDataURL(file);
+    } catch (e) {
+      showToast("사진을 읽지 못했어요");
+    }
+  }
+
+  function pickPhoto(id) {
+    var input = $("#photoInput");
+    if (!input) return;
+    photoTargetId = id;
+    try {
+      input.value = "";
+      if (typeof input.click === "function") input.click();
+    } catch (e) {
+      /* 파일 선택기를 열 수 없으면 조용히 넘어감 */
+    }
   }
 
   /* =========================================================
@@ -724,7 +1034,7 @@
       group.forEach(function (d) {
         html += '<div class="wish-row' + (isVisited ? " is-visited-row" : "") + '">' +
           '<button class="wish-row-open" type="button" data-wish-open="' + esc(d.id) + '">' +
-          '<span class="wish-row-thumb">' + (d.image ? '<img src="' + esc(d.image) + '" alt="" loading="lazy">' : placeholderHTML(d, "thumb")) + "</span>" +
+          '<span class="wish-row-thumb">' + (imageSrcOf(d) ? '<img src="' + esc(imageSrcOf(d)) + '" alt="" loading="lazy">' : placeholderHTML(d, "thumb")) + "</span>" +
           '<span class="wish-row-text"><span class="wish-row-name">' + esc(d.name) + '</span><span class="wish-row-meta">' + (isVisited ? "✓ 다녀옴 · " : "") + esc(d.category) + " · " + esc(d.seasonLabel || (d.tier === "allseason" ? "사계절" : seasonLabelsOf(d).join("·"))) + "</span></span>" +
           "</button>" +
           '<button class="wish-row-remove" type="button" data-wish-remove="' + esc(d.id) + '" aria-label="' + esc(d.name) + (isVisited ? " 다녀온 곳에서 빼기" : " 찜에서 빼기") + '">✕</button>' +
@@ -788,8 +1098,9 @@
 
   function setModalCover(item) {
     var cover = $("#modalCover");
-    if (item.image) {
-      cover.innerHTML = '<img class="modal-photo" src="' + esc(item.image) + '" alt="' + esc(item.name) + ' 사진">';
+    var src = imageSrcOf(item);
+    if (src) {
+      cover.innerHTML = '<img class="modal-photo" src="' + esc(src) + '" alt="' + esc(item.name) + ' 사진">';
       var img = cover.querySelector("img");
       if (img) {
         img.addEventListener("error", function () {
@@ -928,7 +1239,7 @@
     setSection("modalNearbyWrap", nearby.length > 0);
     $("#modalNearby").innerHTML = nearby.map(function (n) {
       return '<button class="nearby-card" type="button" data-nearby="' + esc(n.id) + '">' +
-        '<span class="nearby-thumb">' + (n.image ? '<img src="' + esc(n.image) + '" alt="" loading="lazy">' : placeholderHTML(n, "thumb")) + "</span>" +
+        '<span class="nearby-thumb">' + (imageSrcOf(n) ? '<img src="' + esc(imageSrcOf(n)) + '" alt="" loading="lazy">' : placeholderHTML(n, "thumb")) + "</span>" +
         '<span class="nearby-text"><span class="nearby-name">' + esc(n.name) + '</span><span class="nearby-meta">' + esc(n.region) + " · " + esc(n.category) + "</span></span>" +
         "</button>";
     }).join("");
@@ -1182,6 +1493,18 @@
     $("#resetFilters").addEventListener("click", resetFilters);
     $("#emptyReset").addEventListener("click", resetFilters);
 
+    /* v3.8: 정렬 세그먼트 · 편집 모드 · 숨긴 장소 복원 · 사진 초기화/선택 */
+    $("#sortCtl").addEventListener("click", function (ev) {
+      var btn = ev.target.closest("[data-sort]");
+      if (!btn) return;
+      setSortMode(btn.getAttribute("data-sort"));
+    });
+    $("#editToggle").addEventListener("click", function () { setEditMode(!editMode); });
+    $("#hiddenRestore").addEventListener("click", restoreHidden);
+    $("#filterHiddenRestore").addEventListener("click", restoreHidden);
+    $("#photosReset").addEventListener("click", resetPhotos);
+    $("#photoInput").addEventListener("change", handlePhotoFile);
+
     /* 필터 시트 */
     $("#filterBtn").addEventListener("click", openFilter);
     $("#filterClose").addEventListener("click", function () { closeOverlay("filterSheet"); });
@@ -1214,6 +1537,24 @@
       var bookmark = ev.target.closest("[data-bookmark]");
       if (bookmark) {
         toggleWishlist(bookmark.getAttribute("data-bookmark"));
+        return;
+      }
+      var photo = ev.target.closest("[data-photo]");
+      if (photo) {
+        pickPhoto(photo.getAttribute("data-photo"));
+        return;
+      }
+      if (editMode) {
+        /* 편집 모드에서는 사진을 탭하면 교체 (제목/메타 탭은 상세 보기) */
+        var mediaTap = ev.target.closest(".card-media-open");
+        if (mediaTap) {
+          pickPhoto(mediaTap.getAttribute("data-open"));
+          return;
+        }
+      }
+      var hideBtn = ev.target.closest("[data-hide]");
+      if (hideBtn) {
+        hideItem(hideBtn.getAttribute("data-hide"));
         return;
       }
       var opener = ev.target.closest("[data-open]");
@@ -1288,6 +1629,7 @@
         if (!$("#fxSheet").hidden) { ev.preventDefault(); closeOverlay("fxSheet"); return; }
         if (!$("#filterSheet").hidden) { ev.preventDefault(); closeOverlay("filterSheet"); return; }
         if (!$("#wishSheet").hidden) { ev.preventDefault(); closeOverlay("wishSheet"); return; }
+        if (editMode) { ev.preventDefault(); setEditMode(false); return; }
       }
       if (ev.key === "Tab") {
         if (!$("#placeModal").hidden) trapFocus($("#placeModal"), ev);
