@@ -1708,3 +1708,16 @@
   });
   syncTopBtn();
 })();
+
+/* === v3.8.7: Hide redundant '전체 100곳' when unfiltered (header already shows '2026–27 · 100곳') === */
+(function () {
+  var meta = document.getElementById('resultsMeta');
+  if (!meta) return;
+  function dedupe() {
+    var t = (meta.textContent || '').trim();
+    meta.style.visibility = /^전체\s+\d+곳$/.test(t) ? 'hidden' : 'visible';
+  }
+  var mo = new MutationObserver(dedupe);
+  mo.observe(meta, { childList: true, characterData: true, subtree: true });
+  dedupe();
+})();
