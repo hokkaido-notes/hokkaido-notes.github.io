@@ -1695,37 +1695,38 @@
   }
 })();
 
-/* === v3.8.3: Scroll-to-top FAB behavior === */
-(function () {
-  var btn = document.getElementById('scrollTopFab');
-  if (!btn) return;
-  function syncTopBtn() {
-    var y = window.scrollY || document.documentElement.scrollTop || 0;
-    btn.hidden = y < 320;
-  }
-  window.addEventListener('scroll', syncTopBtn, { passive: true });
-  btn.addEventListener('click', function () {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-  syncTopBtn();
-})();
-
-/* === v3.8.7: Hide redundant '전체 100곳' when unfiltered (header already shows '2026–27 · 100곳') === */
-(function () {
-  var meta = document.getElementById('resultsMeta');
-  if (!meta) return;
-  function dedupe() {
-    var t = (meta.textContent || '').trim();
-    meta.style.visibility = /^전체\s+\d+곳$/.test(t) ? 'hidden' : 'visible';
-  }
-  var mo = new MutationObserver(dedupe);
-  mo.observe(meta, { childList: true, characterData: true, subtree: true });
-  dedupe();
-})();
-
-/* === v4.4: Global delegated click handler for card bottom-left ✓ 다녀왔어요 button === */
+/* === Clean Unified UI Helpers (v5.0 consolidated) === */
 (function () {
   var VKEY = 'hokkaido-travel-visited-v1';
+
+  // Header refresh button
+  var rBtn = document.getElementById('headerRefreshBtn');
+  if (rBtn) rBtn.addEventListener('click', function () { window.location.reload(); });
+
+  // Scroll-to-top FAB
+  var topBtn = document.getElementById('scrollTopFab');
+  if (topBtn) {
+    var syncTop = function () {
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      topBtn.hidden = y < 320;
+    };
+    window.addEventListener('scroll', syncTop, { passive: true });
+    topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    syncTop();
+  }
+
+  // Hide redundant unfiltered '전체 N곳'
+  var meta = document.getElementById('resultsMeta');
+  if (meta) {
+    var syncMeta = function () {
+      var t = (meta.textContent || '').trim();
+      meta.setAttribute('data-hidden', /^전체\s+\d+곳$/.test(t) ? 'true' : 'false');
+    };
+    new MutationObserver(syncMeta).observe(meta, { childList: true, characterData: true, subtree: true });
+    syncMeta();
+  }
+
+  // Card bottom-left ✓ quick-toggle for visited places
   document.addEventListener('click', function (ev) {
     var btn = ev.target && ev.target.closest ? ev.target.closest('[data-card-visited]') : null;
     if (!btn) return;
@@ -1734,35 +1735,15 @@
     var id = btn.getAttribute('data-card-visited');
     if (!id) return;
     var arr = [];
-    try {
-      var raw = localStorage.getItem(VKEY);
-      arr = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(arr)) arr = [];
-    } catch (e) { arr = []; }
+    try { arr = JSON.parse(localStorage.getItem(VKEY) || '[]'); if (!Array.isArray(arr)) arr = []; } catch (e) { arr = []; }
     var idx = arr.indexOf(id);
-    var nowVisited = false;
-    if (idx >= 0) {
-      arr.splice(idx, 1);
-      nowVisited = false;
-    } else {
-      arr.push(id);
-      nowVisited = true;
-    }
+    var on = idx < 0;
+    if (on) arr.push(id); else arr.splice(idx, 1);
     try { localStorage.setItem(VKEY, JSON.stringify(arr)); } catch (e) {}
-    btn.classList.toggle('is-visited', nowVisited);
-    btn.setAttribute('aria-pressed', nowVisited ? 'true' : 'false');
-    btn.setAttribute('title', nowVisited ? '다녀옴 해제' : '다녀왔어요 체크');
+    btn.classList.toggle('is-visited', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute('title', on ? '다녀옴 해제' : '다녀왔어요 체크');
     var card = btn.closest('.place-card');
-    if (card) card.classList.toggle('is-visited', nowVisited);
+    if (card) card.classList.toggle('is-visited', on);
   }, true);
-})();
-
-/* === v4.6: Header refresh button === */
-(function () {
-  var btn = document.getElementById('headerRefreshBtn');
-  if (btn) {
-    btn.addEventListener('click', function () {
-      window.location.reload();
-    });
-  }
 })();
