@@ -1381,3 +1381,43 @@ footer .wrap {
   border-color: #E11D48 !important;
   color: #FFFFFF !important;
 }
+
+/* === v3.8.3: Sleek scroll-to-top floating circle right above the wish FAB === */
+.scroll-top-fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  z-index: 39;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #DCE3EC;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #1E3A5F;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.scroll-top-fab[hidden] {
+  display: none !important;
+}
+.scroll-top-fab:hover {
+  background: #FFFFFF;
+  transform: translateY(-2px);
+}
+.scroll-top-fab:active {
+  transform: scale(0.95);
+}
+@media (min-width: 720px) {
+  .scroll-top-fab {
+    right: max(18px, calc(50% - 340px + 14px));
+  }
+}

@@ -1693,3 +1693,18 @@
     init();
   }
 })();
+
+/* === v3.8.3: Scroll-to-top FAB behavior === */
+(function () {
+  var btn = document.getElementById('scrollTopFab');
+  if (!btn) return;
+  function syncTopBtn() {
+    var y = window.scrollY || document.documentElement.scrollTop || 0;
+    btn.hidden = y < 320;
+  }
+  window.addEventListener('scroll', syncTopBtn, { passive: true });
+  btn.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  syncTopBtn();
+})();
