@@ -1,5 +1,5 @@
 (function () {
-  var items = Array.isArray(window.HOKKAIDO_ITEMS) ? window.HOKKAIDO_ITEMS.slice() : [];
+  var items = Array.isArray(window.HOKKAIDO_DATA) ? window.HOKKAIDO_DATA.slice() : [];
   var WISH_KEY = "hokkaido-travel-wishlist-v1";
   var VISIT_KEY = "hokkaido-travel-visited-v1";
   var REQ_URL = "https://script.google.com/macros/s/AKfycby1n0Kd-fCG6shz0ve7I0bEFdDonXad0Eepo_HOGfnqNuoTJKhKFZ3Mq9DWjuVbYU_X/exec";
@@ -86,14 +86,24 @@
   }
 
   function cardPrice(it) {
-    if (it.priceJpy && it.priceJpy > 0) return "¥" + Number(it.priceJpy).toLocaleString("ko-KR");
+    if (Array.isArray(it.priceJpy) && it.priceJpy.length >= 2 && it.priceJpy[0] > 0) {
+      return "¥" + Number(it.priceJpy[0]).toLocaleString("ko-KR") + "~";
+    }
+    if (typeof it.priceJpy === "number" && it.priceJpy > 0) {
+      return "¥" + Number(it.priceJpy).toLocaleString("ko-KR");
+    }
     var lbl = String(it.priceLabel || "").trim();
     if (!lbl || lbl === "무료" || lbl === "무료 입장" || lbl === "무료 관람") return "";
-    return lbl.length <= 16 ? lbl : "";
+    return lbl.length <= 14 ? lbl : "";
   }
 
   function detailPrice(it) {
-    if (it.priceJpy && it.priceJpy > 0) {
+    if (Array.isArray(it.priceJpy) && it.priceJpy.length >= 2 && it.priceJpy[0] > 0) {
+      var k1 = Math.round(it.priceJpy[0] * RATE / 100) * 100;
+      var k2 = Math.round(it.priceJpy[1] * RATE / 100) * 100;
+      return "¥" + Number(it.priceJpy[0]).toLocaleString("ko-KR") + "~" + Number(it.priceJpy[1]).toLocaleString("ko-KR") + " (약 " + k1.toLocaleString("ko-KR") + "~" + k2.toLocaleString("ko-KR") + "원)";
+    }
+    if (typeof it.priceJpy === "number" && it.priceJpy > 0) {
       var krw = Math.round(it.priceJpy * RATE / 100) * 100;
       return "¥" + Number(it.priceJpy).toLocaleString("ko-KR") + " (약 " + krw.toLocaleString("ko-KR") + "원)";
     }
