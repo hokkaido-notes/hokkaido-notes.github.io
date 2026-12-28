@@ -1821,3 +1821,12 @@ footer #sourcesBtn {
 .header-refresh-btn:active {
   transform: scale(0.92) !important;
 }
+
+/* === v4.6.1: Force pure white on actual rate button class (kill stray lavender!) === */
+.rate-btn, .fx-pill, #fxBtn, #rateBtn, .fx-btn, button[id*="rate"], button[id*="fx"] {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  color: #111827 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}

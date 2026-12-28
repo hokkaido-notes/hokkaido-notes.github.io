@@ -606,7 +606,7 @@
 
     var total = visibleCount();
     var note = $(".header-note");
-    if (note) note.textContent = "2026–27 · " + total + "곳";
+    /* v4.6.1: keep HTML "12/28 기준 ↻" in #headerNote */
     var count = $("#resultsMeta");
     var txt = "전체 " + total + "곳";
     if (lastCount !== total) txt = total + "곳 중 <strong>" + lastCount + "</strong>곳";
