@@ -1773,3 +1773,19 @@ footer #sourcesBtn {
   border-color: #059669 !important;
   color: #FFFFFF !important;
 }
+
+/* === v4.5: Sort & Edit cleanly BELOW filters, directly above photo cards === */
+.result-bar--compact {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 2px 0 8px !important;
+  margin: 0 !important;
+}
+.result-bar--compact .sort-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+}

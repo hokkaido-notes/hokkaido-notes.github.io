@@ -30,20 +30,6 @@
       <h2 class="sr-only" id="explorerTitle">여행 장소 탐색</h2>
 
       <!-- 고정 툴바: 스크롤해도 헤더 아래에 붙어 따라오는 검색·지역·카테고리 -->
-      <!-- 결과 요약 + 정렬·편집 + 컴팩트 출처 링크 -->
-      <div class="result-bar result-bar--compact">
-        <div class="sort-row">
-          <div class="sort-ctl" id="sortCtl" role="group" aria-label="정렬 방식">
-            <button class="sort-btn is-active" type="button" data-sort="recommended" aria-pressed="true">추천순</button>
-            <button class="sort-btn" type="button" data-sort="category" aria-pressed="false">카테고리순</button>
-            <button class="sort-btn" type="button" data-sort="name" aria-pressed="false">가나다순</button>
-          </div>
-          <button class="edit-btn" id="editToggle" type="button" aria-pressed="false">편집</button>
-          <button class="hidden-restore" id="hiddenRestore" type="button" hidden>숨긴 장소 0곳 복원</button>
-          <button class="photos-reset" id="photosReset" type="button" hidden>사진 초기화</button>
-        </div>
-      </div>
-
       <div class="toolbar" id="toolbar">
         <!-- 검색 + 환율 + 필터 -->
         <div class="search-row">
@@ -72,7 +58,21 @@
         <div class="cat-bar" id="filterCats" role="group" aria-label="카테고리 선택"></div>
       </div>
 
-            <!-- 중복 제거: 계절·테마·보조 토글은 [필터] 안에서만 표시 (DOM 호환 유지) -->
+            <!-- 결과 요약 + 정렬·편집 + 컴팩트 출처 링크 -->
+      <div class="result-bar result-bar--compact">
+        <div class="sort-row">
+          <div class="sort-ctl" id="sortCtl" role="group" aria-label="정렬 방식">
+            <button class="sort-btn is-active" type="button" data-sort="recommended" aria-pressed="true">추천순</button>
+            <button class="sort-btn" type="button" data-sort="category" aria-pressed="false">카테고리순</button>
+            <button class="sort-btn" type="button" data-sort="name" aria-pressed="false">가나다순</button>
+          </div>
+          <button class="edit-btn" id="editToggle" type="button" aria-pressed="false">편집</button>
+          <button class="hidden-restore" id="hiddenRestore" type="button" hidden>숨긴 장소 0곳 복원</button>
+          <button class="photos-reset" id="photosReset" type="button" hidden>사진 초기화</button>
+        </div>
+      </div>
+
+      <!-- 중복 제거: 계절·테마·보조 토글은 [필터] 안에서만 표시 (DOM 호환 유지) -->
       <nav class="season-tabs" id="seasonTabs" aria-label="계절 선택" hidden></nav>
       <div class="theme-bar" id="themeBar" role="group" aria-label="테마 선택" hidden></div>
       <div hidden>
