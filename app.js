@@ -648,6 +648,7 @@
       '<button class="card-media-open" type="button" data-open="' + esc(item.id) + '" tabindex="-1" aria-label="' + esc(item.name) + ' 상세 보기">' +
       thumbHTML(item) + badgesHTML(item) +
       "</button>" +
+      '<button class="visited-card-btn' + (been ? " is-visited" : "") + '" type="button" data-card-visited="' + esc(item.id) + '" aria-pressed="' + (been ? "true" : "false") + '" aria-label="' + esc(item.name) + ' 다녀왔어요 체크" title="' + (been ? "다녀옴 해제" : "다녀왔어요 체크") + '">✓</button>' +
       (editMode ? '<button class="card-photo-btn" type="button" data-photo="' + esc(item.id) + '" aria-label="' + esc(item.name) + ' 사진 변경">📷 변경</button>' : "") +
       "</div>" +
       '<button class="card-open" type="button" data-open="' + esc(item.id) + '" aria-haspopup="dialog" aria-label="' + esc(item.name) + ' 상세 보기">' +
@@ -1720,4 +1721,38 @@
   var mo = new MutationObserver(dedupe);
   mo.observe(meta, { childList: true, characterData: true, subtree: true });
   dedupe();
+})();
+
+/* === v4.4: Global delegated click handler for card bottom-left ✓ 다녀왔어요 button === */
+(function () {
+  var VKEY = 'hokkaido-travel-visited-v1';
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-card-visited]') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    var id = btn.getAttribute('data-card-visited');
+    if (!id) return;
+    var arr = [];
+    try {
+      var raw = localStorage.getItem(VKEY);
+      arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) arr = [];
+    } catch (e) { arr = []; }
+    var idx = arr.indexOf(id);
+    var nowVisited = false;
+    if (idx >= 0) {
+      arr.splice(idx, 1);
+      nowVisited = false;
+    } else {
+      arr.push(id);
+      nowVisited = true;
+    }
+    try { localStorage.setItem(VKEY, JSON.stringify(arr)); } catch (e) {}
+    btn.classList.toggle('is-visited', nowVisited);
+    btn.setAttribute('aria-pressed', nowVisited ? 'true' : 'false');
+    btn.setAttribute('title', nowVisited ? '다녀옴 해제' : '다녀왔어요 체크');
+    var card = btn.closest('.place-card');
+    if (card) card.classList.toggle('is-visited', nowVisited);
+  }, true);
 })();

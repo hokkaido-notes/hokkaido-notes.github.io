@@ -1736,3 +1736,40 @@ footer #sourcesBtn {
   padding: 6px 14px !important;
   font-size: 12px !important;
 }
+
+/* === v4.4: Card bottom-left ✓ 다녀왔어요 quick-toggle circle (zero modal needed!) === */
+.card-media {
+  position: relative !important;
+}
+.visited-card-btn {
+  position: absolute !important;
+  left: 8px !important;
+  bottom: 8px !important;
+  z-index: 6 !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  backdrop-filter: blur(6px) !important;
+  color: #6B7280 !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14) !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease !important;
+}
+.visited-card-btn:active {
+  transform: scale(0.92) !important;
+}
+.visited-card-btn.is-visited {
+  background: #059669 !important;
+  border-color: #059669 !important;
+  color: #FFFFFF !important;
+}
