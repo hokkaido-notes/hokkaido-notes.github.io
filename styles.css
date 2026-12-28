@@ -1862,3 +1862,16 @@ footer #sourcesBtn {
     right: max(18px, calc(50% - 280px - 62px)) !important;
   }
 }
+
+/* === v4.7.1: Winter sky-blue FAB so 🤍 looks crisp, bright, and Hokkaido-fresh (NO muddy gray!) === */
+.wish-fab {
+  background: linear-gradient(135deg, #3B82F6, #2563EB) !important;
+  border: none !important;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28) !important;
+}
+.wish-fab .wish-fab-count,
+.wish-fab-badge {
+  background: #111827 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+}
