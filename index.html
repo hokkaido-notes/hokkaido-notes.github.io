@@ -1,152 +1,134 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>홋카이도 여행 가이드</title>
-  <link rel="stylesheet" href="styles.css?v=20261228d" />
+  <meta name="description" content="홋카이도 여행지·맛집·축제·투어·기념품 100곳 정리. 지역별 탐색, 찜, 다녀온 곳 기록, 실시간 환율 지원." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Ctext%20y%3D%27.9em%27%20font-size%3D%2790%27%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css?v=20261228v6" />
 </head>
 <body>
-  <div class="app">
-    <div class="sticky-head">
-    <!-- 최상단 4개 세그먼트 탭 -->
-    <nav class="main-nav" aria-label="메인 분류">
-      <div class="main-nav-inner" id="mainTabs">
-        <button type="button" class="main-tab active" data-main="sight">🗺️ 관광·문화</button>
-        <button type="button" class="main-tab" data-main="food">🍜 맛집·카페</button>
-        <button type="button" class="main-tab" data-main="event">🎉 축제·투어</button>
-        <button type="button" class="main-tab" data-main="souvenir">🎁 기념품</button>
-      </div>
-    </nav>
+  <div class="frame">
+    <div class="flag-line" aria-hidden="true"><span class="fl-b"></span><span class="fl-r"></span></div>
 
-    <!-- 서브 언더라인 탭 -->
-    <div class="sub-tabs" id="subTabs" role="tablist" aria-label="세부 분류">
-      <button type="button" class="sub-tab active" data-sub="all">전체 <span class="cnt" id="cntAll">72</span></button>
-      <button type="button" class="sub-tab" data-sub="must">✨ 필수 명소 <span class="cnt" id="cntMust">0</span></button>
-      <button type="button" class="sub-tab" data-sub="rising">🔥 새로 뜨는 곳 <span class="cnt" id="cntRising">0</span></button>
-      <button type="button" class="sub-tab" data-sub="recent">🆕 최신 업데이트 <span class="cnt" id="cntRecent">0</span></button>
-    </div>
-
-    <!-- 스티키 상단 컨트롤 -->
-    <header class="topbar">
-      <div class="topbar-head">
-        <h1 class="title">❄️ 홋카이도 여행 가이드 <span class="count-badge" id="totalBadge">100곳</span></h1>
-        <div class="head-right"><button type="button" class="date-pill" id="fxRefreshBtn" aria-label="기준일 안내">12/28 기준</button><button type="button" class="req-pill" id="reqBtn">+ 요청</button><button type="button" class="rf-pill" id="directRefreshBtn" aria-label="갱신 요청">↻</button></div>
-      </div>
-
-      <div class="controls">
-        <button type="button" class="chip-btn active" data-sort="rec">추천순</button>
-        <button type="button" class="chip-btn" data-sort="region">지역순</button>
-        <button type="button" class="chip-btn" data-sort="date">날짜순</button>
-        <button type="button" class="chip-btn" id="editBtn">편집</button>
-      </div>
-
-      <div class="input-row">
-        <input type="search" id="searchInput" placeholder="장소·지역·메뉴 검색" autocomplete="off" />
-        <button type="button" class="rate-bar" id="fxBtn" aria-label="환율 안내">
-          <span class="rate-fx">💴</span>
-          <span class="rate-main" id="fxText">100엔 = 825원</span>
-        </button>
-        <button type="button" class="filter-toggle" id="filterBtn" aria-expanded="false" aria-controls="filterPanel">
-          <span class="ft-emoji">🏷</span>
-          <span>필터</span>
-          <span class="ft-caret">▾</span>
-          <span class="ft-n" id="filterCount" hidden>0</span>
-        </button>
-      </div>
-
-      <!-- 필터 드롭다운 -->
-      <div class="filter-panel" id="filterPanel" hidden>
-        <div class="fp-group">
-          <div class="fp-label">계절</div>
-          <div class="fp-chips" id="seasonChips">
-            <button type="button" class="fp-chip active" data-season="all">전체</button>
-            <button type="button" class="fp-chip" data-season="spring">🌸 봄</button>
-            <button type="button" class="fp-chip" data-season="summer">☀️ 여름</button>
-            <button type="button" class="fp-chip" data-season="autumn">🍁 가을</button>
-            <button type="button" class="fp-chip" data-season="winter">❄️ 겨울</button>
-          </div>
+    <header class="app-head" id="appHead">
+      <div class="ah-top">
+        <div class="ah-brand">
+          <h1 class="ah-title">❄️ 홋카이도 여행 가이드</h1>
+          <span class="ah-date" id="checkedDate">12/28 기준</span>
         </div>
-        <div class="fp-group" id="catFilterGroup">
-          <div class="fp-label">세부 카테고리</div>
-          <div class="fp-chips" id="catChips"></div>
+        <div class="ah-acts">
+          <button type="button" class="icon-btn" id="reqBtn">+ 요청</button>
+          <button type="button" class="icon-btn icon-sq" id="refreshBtn" aria-label="최신 내용 확인">↻</button>
         </div>
       </div>
 
-      <!-- 지역 탭 스트립 (편의점 로고 줄 대응) -->
-      <div class="region-tabs" id="regionTabs" role="group" aria-label="지역 선택"></div>
+      <nav class="cat-strip" role="tablist" aria-label="분류">
+        <button type="button" class="cat-tab active" data-cat="all">전체</button>
+        <button type="button" class="cat-tab" data-cat="sight">관광·문화</button>
+        <button type="button" class="cat-tab" data-cat="food">맛집·카페</button>
+        <button type="button" class="cat-tab" data-cat="fest">축제·투어</button>
+        <button type="button" class="cat-tab" data-cat="gift">기념품</button>
+      </nav>
+
+      <div class="sub-strip" role="tablist" aria-label="추천 보기">
+        <button type="button" class="sub-tab active" data-sub="all">전체</button>
+        <button type="button" class="sub-tab" data-sub="must">필수 명소</button>
+        <button type="button" class="sub-tab" data-sub="sns">SNS 추천</button>
+        <button type="button" class="sub-tab" data-sub="new">최신 업데이트</button>
+      </div>
+
+      <div class="search-row">
+        <div class="search-box">
+          <span class="s-ico" aria-hidden="true">🔍</span>
+          <input type="search" id="searchInput" placeholder="장소·지역·키워드 검색" autocomplete="off" />
+          <button type="button" class="s-clear" id="searchClear" aria-label="검색어 지우기" hidden>✕</button>
+        </div>
+        <button type="button" class="f-btn" id="filterBtn">
+          필터 <span class="f-dot" id="filterDot" hidden></span>
+        </button>
+      </div>
+
+      <div class="sort-row">
+        <div class="sort-pills" role="group" aria-label="정렬">
+          <button type="button" class="s-pill active" data-sort="rec">추천순</button>
+          <button type="button" class="s-pill" data-sort="region">지역순</button>
+          <button type="button" class="s-pill" data-sort="date">날짜순</button>
+        </div>
+        <div class="reg-chips" id="regChips" aria-label="지역 선택"></div>
+      </div>
     </header>
-    </div>
 
-    <!-- 안내 배너 -->
-    <div class="news-wrap">
-      <button type="button" class="news-banner" id="sourceBanner">
-        <span class="new-pill">NEW</span>
-        <span class="news-text">12/28 공식·패키지 기준 100곳 정리됨</span>
-        <span class="news-link">보기 →</span>
+    <main class="main" id="viewRoot" aria-live="polite"></main>
+
+    <footer class="app-foot">
+      <span id="fxFooter">100엔 ≈ 900원 기준 (환율 불러오는 중)</span>
+      <span class="foot-sep">·</span>
+      <button type="button" class="foot-link" id="sourceBtn">12/28 출처 안내</button>
+    </footer>
+
+    <div class="fab-stack">
+      <button type="button" class="top-fab" id="topBtn" aria-label="맨 위로 이동" hidden>↑</button>
+      <button type="button" class="wish-fab" id="wishFab" aria-label="찜한 곳·다녀온 곳 보기">
+        <span aria-hidden="true">🤍</span>
+        <span class="fab-cnt" id="fabCnt" hidden>0</span>
       </button>
     </div>
-
-    <!-- 섹션별 3열 카드 그리드 -->
-    <main id="content"></main>
-
-    <footer class="app-footer">
-      <p>홋카이도 여행 가이드 · 공식 자료와 패키지 일정표를 참고해 정리했습니다.</p>
-      <p id="fxFooter">기준 환율 1엔 = 8.2492원 (페이지 열 때 자동 갱신)</p>
-    </footer>
   </div>
 
-  <!-- 우하단 플로팅 찜 버튼 -->
-  <button type="button" class="wish-fab" id="wishFab" aria-label="찜·다녀온 곳 보기">
-    <span class="fab-icon">🤍</span>
-    <span class="fab-count" id="wishCount">0</span>
-  </button>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <!-- 상세 바텀시트 / 모달 -->
   <div class="backdrop" id="backdrop" hidden></div>
+
   <div class="sheet" id="detailSheet" role="dialog" aria-modal="true" hidden>
     <div class="sheet-bar"><span class="sheet-grab"></span></div>
-    <button type="button" class="sheet-close" id="detailClose" aria-label="닫기">✕</button>
+    <button type="button" class="sheet-x" data-close aria-label="닫기">✕</button>
     <div class="sheet-body" id="detailBody"></div>
   </div>
 
-  <div class="sheet" id="wishSheet" role="dialog" aria-modal="true" hidden>
+  <div class="sheet" id="filterSheet" role="dialog" aria-modal="true" hidden>
     <div class="sheet-bar"><span class="sheet-grab"></span></div>
-    <button type="button" class="sheet-close" id="wishClose" aria-label="닫기">✕</button>
-    <div class="sheet-body" id="wishBody"></div>
+    <button type="button" class="sheet-x" data-close aria-label="닫기">✕</button>
+    <div class="sheet-body" id="filterBody"></div>
+  </div>
+
+  <div class="sheet" id="listSheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-bar"><span class="sheet-grab"></span></div>
+    <button type="button" class="sheet-x" data-close aria-label="닫기">✕</button>
+    <div class="sheet-body" id="listBody"></div>
+  </div>
+
+  <div class="sheet" id="reqSheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-bar"><span class="sheet-grab"></span></div>
+    <button type="button" class="sheet-x" data-close aria-label="닫기">✕</button>
+    <div class="sheet-body" id="reqBody">
+      <h2 class="sh-title">장소 추가·수정 요청</h2>
+      <p class="sh-sub">보내 주신 내용은 비공개 시트에 안전하게 저장되며, 격주 점검 때 확인해서 반영해요.</p>
+      <div class="req-types" role="group" aria-label="요청 종류">
+        <button type="button" class="rq-pill active" data-rtype="추가">장소 추가</button>
+        <button type="button" class="rq-pill" data-rtype="수정">정보 수정</button>
+        <button type="button" class="rq-pill" data-rtype="기타">기타 제안</button>
+      </div>
+      <textarea id="reqText" class="req-input" rows="4" placeholder="예: 삿포로 ○○ 카페 추가 부탁드려요 / ○○ 입장료가 올랐어요"></textarea>
+      <button type="button" class="primary-btn" id="reqSubmit">요청 보내기</button>
+    </div>
   </div>
 
   <div class="sheet" id="sourceSheet" role="dialog" aria-modal="true" hidden>
     <div class="sheet-bar"><span class="sheet-grab"></span></div>
-    <button type="button" class="sheet-close" id="sourceClose" aria-label="닫기">✕</button>
+    <button type="button" class="sheet-x" data-close aria-label="닫기">✕</button>
     <div class="sheet-body">
-      <h2 class="d-title">정보 출처 기준 (2026-12-28)</h2>
-      <div class="d-block">
-        <p class="d-text">• 관광지·축제: 홋카이도청·각 시 관광협회·공식 홈페이지</p>
-        <p class="d-text">• 맛집·카페: 공식 사이트·타베로그·구글맵 공개 정보</p>
-        <p class="d-text">• 투어: 중앙버스 정기관광·VELTRA·Klook 공개 상품 기준</p>
-        <p class="d-text">• 사진: Wikimedia Commons 자유 라이선스(CC/PD) 실사</p>
-        <p class="d-text">• 동선 참고: 패키지 대표 일정표(쇼핑·단체식 제외)로 필수 명소 누락 점검</p>
-      </div>
+      <h2 class="sh-title">데이터·출처 안내</h2>
+      <p class="sh-sub">2026년 12월 28일 기준 · 매월 1일·15일 격주 점검</p>
+      <div class="sh-fact"><b>관광·축제·공연</b><br>홋카이도청·삿포로·오타루·하코다테 등 공식 관광협회 및 행사 홈페이지, 국내 주요 여행사 일정표 교차 확인</div>
+      <div class="sh-fact"><b>맛집·카페·기념품</b><br>각 매장 공식 홈페이지, 구글맵, 신치토세 공항 면세·기념품 안내</div>
+      <div class="sh-fact"><b>환율 정보</b><br>open.er-api.com 실시간 JPY/KRW 환율을 자동으로 불러와 원화 참고 가격을 표시합니다.</div>
+      <div class="sh-fact"><b>주의사항</b><br>영업시간·요금·축제 일정·동절기 휴무는 현지 사정에 따라 바뀔 수 있으니 방문 전 공식 사이트를 꼭 확인해 주세요.</div>
     </div>
   </div>
 
-  <div class="sheet" id="gasReqSheet" role="dialog" aria-modal="true" aria-labelledby="gasReqTitle" hidden>
-    <div class="sheet-bar"><span class="sheet-grab"></span></div>
-    <button type="button" class="sheet-close" id="gasReqClose" aria-label="닫기">✕</button>
-    <div class="sheet-body">
-      <h2 class="d-title" id="gasReqTitle">+ 장소 추가 요청</h2>
-      <p class="d-text">추가하고 싶은 장소 이름이나 인스타·구글맵 링크를 한 줄로 적어 주세요. 비공개 시트에 바로 저장되며 공개 기록은 남지 않아요.</p>
-      <textarea id="gasReqInput" class="gas-input" rows="3" maxlength="300" placeholder="예: 삿포로 모리히코 커피 / https://maps.app.goo.gl/..."></textarea>
-      <button type="button" class="gas-send-btn" id="gasReqSend">시트에 저장하기</button>
-      <p class="gas-msg" id="gasReqMsg" aria-live="polite"></p>
-    </div>
-  </div>
-  <div class="gas-toast" id="gasToast" hidden></div>
-
-  <script src="data.js?v=20261228d"></script>
-  <script src="app.js?v=20261228d"></script>
+  <script src="data.js?v=20261228v6"></script>
+  <script src="app.js?v=20261228v6"></script>
 </body>
 </html>
