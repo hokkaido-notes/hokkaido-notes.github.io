@@ -500,14 +500,51 @@
     });
   });
 
+  function fetchLiveFx() {
+    return fetch("https://open.er-api.com/v6/latest/JPY?t=" + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.rates && d.rates.KRW) {
+          RATE = Number(d.rates.KRW);
+          var el = document.getElementById("fxFooter");
+          if (el) el.textContent = "100엔 ≈ " + Math.round(RATE * 100).toLocaleString("ko-KR") + "원 (실시간 환율)";
+          return true;
+        }
+        return false;
+      }).catch(function () { return false; });
+  }
+
+  function reloadLatestData() {
+    return new Promise(function (resolve) {
+      var s = document.createElement("script");
+      s.src = "data.js?t=" + Date.now();
+      s.onload = function () {
+        if (Array.isArray(window.HOKKAIDO_DATA) && window.HOKKAIDO_DATA.length) {
+          items = window.HOKKAIDO_DATA.slice();
+          renderRegChips();
+          render();
+          resolve(true);
+        } else resolve(false);
+        s.remove();
+      };
+      s.onerror = function () { s.remove(); resolve(false); };
+      document.head.appendChild(s);
+    });
+  }
+
   document.getElementById("refreshBtn").addEventListener("click", function () {
-    fetch(REQ_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ site: "hokkaido", type: "갱신", content: "수동 갱신 확인 요청" })
-    }).catch(function () {});
-    showToast("최신 점검 요청을 보냈어요!");
+    var btn = document.getElementById("refreshBtn");
+    btn.disabled = true;
+    showToast("최신 환율·목록 불러오는 중…");
+    Promise.all([fetchLiveFx(), reloadLatestData()]).then(function (res) {
+      var okFx = res[0], okData = res[1];
+      if (okFx && okData) showToast("최신 환율과 목록(" + items.length + "곳)을 반영했어요!");
+      else if (okData) showToast("최신 목록(" + items.length + "곳)을 불러왔어요!");
+      else if (okFx) showToast("실시간 환율을 새로고침했어요!");
+      else showToast("잠시 후 다시 시도해 주세요.");
+    }).finally(function () {
+      btn.disabled = false;
+    });
   });
 
   // Scroll-to-top button
@@ -520,15 +557,7 @@
   });
 
   // Live JPY/KRW FX
-  fetch("https://open.er-api.com/v6/latest/JPY")
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (d && d.rates && d.rates.KRW) {
-        RATE = Number(d.rates.KRW);
-        var el = document.getElementById("fxFooter");
-        if (el) el.textContent = "100엔 ≈ " + Math.round(RATE * 100).toLocaleString("ko-KR") + "원 (실시간 환율)";
-      }
-    }).catch(function () {});
+  fetchLiveFx();
 
   renderRegChips();
   render();
