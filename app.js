@@ -1,8 +1,9 @@
 /* =========================================================
-   홋카이도 여행 가이드 v3 — app.js
+   홋카이도 여행 가이드 v3.7 — app.js
    - 단일 탐색 화면: 계절 알약(전체/봄/여름/가을/겨울) + 지역 바 + 테마 칩 + 검색 + 필터
-   - 카드: 사진 위 계절 배지 + 특성 배지, 가격 이중 표기(¥ / 약 ___원), + / ✓ 찜 토글
-   - 우하단 플로팅 찜 버튼 → 찜 목록 시트 (localStorage: hokkaido-travel-wishlist-v1)
+   - 고정 툴바(검색·지역·카테고리)가 스크롤해도 헤더 아래에 따라옴
+   - 카드: 사진 위 계절 배지 + 특성 배지, 가격 이중 표기(¥ / 약 ___원), + / ✓ 찜 토글, ✓ 다녀옴 칩
+   - 우하단 플로팅 찜 버튼 → 찜/다녀온 곳 시트 (localStorage: hokkaido-travel-wishlist-v1 · hokkaido-travel-visited-v1)
    - 상세 바텀 시트: 요약 칩 · 하이라이트 · 실전 팁 · 찾아가기 · 예약 · 투어 · 근처 같이 묶기 · 출처
    - 환율: 미니앱은 오프라인 기준값, 배포 사이트는 실시간 fetch (실패 시 원화 숨김)
    ========================================================= */
@@ -39,10 +40,17 @@
     "축제·행사": "fest", "기념품": "gift", "공연·문화": "culture", "투어": "tour"
   };
   var STORAGE_KEY = "hokkaido-travel-wishlist-v1";
+  var VISITED_KEY = "hokkaido-travel-visited-v1";
+  var CAT_EMOJI = {
+    "관광지": "🗺️", "맛집": "🍜", "카페": "☕",
+    "축제·행사": "🎉", "기념품": "🎁", "공연·문화": "🎭", "투어": "🚌"
+  };
   var NEW_ON = "2026-12-28";
 
   var state = { season: "all", region: "all", category: "all", theme: "all", sns: false, updated: false, query: "" };
   var wishlist = new Set(loadWishlist());
+  var visited = new Set(loadVisited());
+  var wishSheetTab = "wish";
   var currentModalId = null;
   var lastFocused = null;
   var toastTimer = null;
@@ -162,6 +170,26 @@
     }
   }
 
+  /* ---------- 다녀왔음 (찜과 별도 · localStorage: hokkaido-travel-visited-v1) ---------- */
+  function loadVisited() {
+    try {
+      var raw = localStorage.getItem(VISITED_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (x) { return typeof x === "string"; });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveVisited() {
+    try {
+      localStorage.setItem(VISITED_KEY, JSON.stringify(Array.from(visited)));
+    } catch (e) {
+      /* localStorage를 쓸 수 없을 때는 조용히 넘어감 */
+    }
+  }
+
   /* =========================================================
      플레이스홀더 (사진이 없는 항목용 파스텔 틴트 + 얇은 선 아이콘)
      ========================================================= */
@@ -260,13 +288,15 @@
   }
 
   function cardMetaHTML(item) {
-    var parts = [item.category];
+    var html = '<span class="meta-text">' + esc(item.category) + "</span>";
+    if (visited.has(item.id)) {
+      html += '<span class="meta-visited">✓ 다녀옴</span>';
+    }
     if (item.category === "축제·행사") {
       var sp = shortPeriod(item);
-      parts.push(sp || "계절 한정");
-
+      html += '<span class="meta-dot" aria-hidden="true">·</span><span class="meta-text">' + esc(sp || "계절 한정") + "</span>";
     }
-    return parts.map(function (p) { return '<span class="meta-text">' + esc(p) + "</span>"; }).join('<span class="meta-dot" aria-hidden="true">·</span>');
+    return html;
   }
 
   function searchHaystack(item) {
@@ -344,7 +374,8 @@
     var html = '<button class="opt-chip" type="button" data-filter-cat="all">전체</button>';
     CATEGORIES.forEach(function (c) {
       var n = DATA.filter(function (d) { return d.category === c; }).length;
-      html += '<button class="opt-chip" type="button" data-filter-cat="' + esc(c) + '">' + esc(c) + ' <span class="opt-count">' + n + "</span></button>";
+      html += '<button class="opt-chip" type="button" data-filter-cat="' + esc(c) + '">' +
+        '<span class="opt-emoji" aria-hidden="true">' + CAT_EMOJI[c] + '</span> ' + esc(c) + ' <span class="opt-count">' + n + "</span></button>";
     });
     $("#filterCats").innerHTML = html;
 
@@ -421,6 +452,8 @@
     $("#resetFilters").hidden = !(fc > 0 || state.season !== "all" || state.region !== "all");
     $("#wishCount").textContent = String(wishlist.size);
     $("#wishSheetCount").textContent = String(wishlist.size);
+    var visitedCountEl = $("#visitedSheetCount");
+    if (visitedCountEl) visitedCountEl.textContent = String(visited.size);
     var done = $("#filterDone");
     if (done) done.textContent = lastCount + "곳 보기";
   }
@@ -437,8 +470,9 @@
 
   function cardHTML(item) {
     var saved = wishlist.has(item.id);
+    var been = visited.has(item.id);
     var price = priceBlockHTML(item);
-    return '<article class="place-card' + (saved ? " is-saved" : "") + '" data-id="' + esc(item.id) + '">' +
+    return '<article class="place-card' + (saved ? " is-saved" : "") + (been ? " is-visited" : "") + '" data-id="' + esc(item.id) + '">' +
       '<button class="card-open" type="button" data-open="' + esc(item.id) + '" aria-haspopup="dialog" aria-label="' + esc(item.name) + ' 상세 보기">' +
       '<span class="card-media">' + thumbHTML(item) + badgesHTML(item) + "</span>" +
       '<span class="card-info">' +
@@ -600,6 +634,44 @@
     btn.textContent = saved ? "♥ 찜 완료" : "♡ 찜하기";
   }
 
+  function updateModalVisited(item) {
+    var btn = $("#modalVisited");
+    if (!btn) return;
+    var been = visited.has(item.id);
+    btn.setAttribute("aria-pressed", been ? "true" : "false");
+    btn.classList.toggle("is-visited", been);
+    btn.textContent = been ? "✅ 다녀왔음" : "다녀왔어요";
+  }
+
+  function syncVisitedCards(id) {
+    var item = findById(id);
+    if (!item) return;
+    var been = visited.has(id);
+    $$('.place-card[data-id="' + id.replace(/"/g, '\\"') + '"]').forEach(function (card) {
+      card.classList.toggle("is-visited", been);
+      var meta = card.querySelector(".card-meta");
+      if (meta) meta.innerHTML = cardMetaHTML(item);
+    });
+  }
+
+  function toggleVisited(id) {
+    var item = findById(id);
+    if (!item) return;
+    if (visited.has(id)) {
+      visited.delete(id);
+      showToast("다녀온 곳에서 뺐어요");
+    } else {
+      visited.add(id);
+      showToast("다녀온 곳에 기록했어요 · " + visited.size + "곳");
+    }
+    saveVisited();
+    syncVisitedCards(id);
+    if (currentModalId === id) updateModalVisited(item);
+    var countEl = $("#visitedSheetCount");
+    if (countEl) countEl.textContent = String(visited.size);
+    if (!$("#wishSheet").hidden) renderWishList();
+  }
+
   function toggleWishlist(id) {
     var item = findById(id);
     if (!item) return;
@@ -618,11 +690,30 @@
     if (!$("#wishSheet").hidden) renderWishList();
   }
 
+  function setWishTab(tab) {
+    wishSheetTab = tab === "visited" ? "visited" : "wish";
+    $$("#wishSheet [data-wish-tab]").forEach(function (btn) {
+      var active = btn.getAttribute("data-wish-tab") === wishSheetTab;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    var clearBtn = $("#wishClear");
+    if (clearBtn) clearBtn.textContent = wishSheetTab === "visited" ? "다녀온 곳 비우기" : "찜 전체 지우기";
+    $("#wishSheetCount").textContent = String(wishlist.size);
+    var vsc = $("#visitedSheetCount");
+    if (vsc) vsc.textContent = String(visited.size);
+    renderWishList();
+  }
+
   function renderWishList() {
     var wrap = $("#wishList");
-    var items = DATA.filter(function (d) { return wishlist.has(d.id); });
+    var isVisited = wishSheetTab === "visited";
+    var set = isVisited ? visited : wishlist;
+    var items = DATA.filter(function (d) { return set.has(d.id); });
     if (!items.length) {
-      wrap.innerHTML = '<div class="wish-empty"><p>아직 찜한 곳이 없어요</p><span>카드 오른쪽 아래 <strong>+</strong> 버튼을 누르면 이 브라우저에 자동으로 저장됩니다.</span></div>';
+      wrap.innerHTML = isVisited
+        ? '<div class="wish-empty"><p>아직 다녀온 곳이 없어요</p><span>장소 상세 화면에서 <strong>다녀왔어요</strong> 버튼을 누르면 이 브라우저에 자동으로 기록됩니다.</span></div>'
+        : '<div class="wish-empty"><p>아직 찜한 곳이 없어요</p><span>카드 오른쪽 아래 <strong>+</strong> 버튼을 누르면 이 브라우저에 자동으로 저장됩니다.</span></div>';
       return;
     }
     var html = "";
@@ -631,12 +722,12 @@
       if (!group.length) return;
       html += '<div class="wish-group"><h3 class="wish-group-title">' + esc(region) + '<span>' + group.length + "</span></h3>";
       group.forEach(function (d) {
-        html += '<div class="wish-row">' +
+        html += '<div class="wish-row' + (isVisited ? " is-visited-row" : "") + '">' +
           '<button class="wish-row-open" type="button" data-wish-open="' + esc(d.id) + '">' +
           '<span class="wish-row-thumb">' + (d.image ? '<img src="' + esc(d.image) + '" alt="" loading="lazy">' : placeholderHTML(d, "thumb")) + "</span>" +
-          '<span class="wish-row-text"><span class="wish-row-name">' + esc(d.name) + '</span><span class="wish-row-meta">' + esc(d.category) + " · " + esc(d.seasonLabel || (d.tier === "allseason" ? "사계절" : seasonLabelsOf(d).join("·"))) + "</span></span>" +
+          '<span class="wish-row-text"><span class="wish-row-name">' + esc(d.name) + '</span><span class="wish-row-meta">' + (isVisited ? "✓ 다녀옴 · " : "") + esc(d.category) + " · " + esc(d.seasonLabel || (d.tier === "allseason" ? "사계절" : seasonLabelsOf(d).join("·"))) + "</span></span>" +
           "</button>" +
-          '<button class="wish-row-remove" type="button" data-wish-remove="' + esc(d.id) + '" aria-label="' + esc(d.name) + ' 찜에서 빼기">✕</button>' +
+          '<button class="wish-row-remove" type="button" data-wish-remove="' + esc(d.id) + '" aria-label="' + esc(d.name) + (isVisited ? " 다녀온 곳에서 빼기" : " 찜에서 빼기") + '">✕</button>' +
           "</div>";
       });
       html += "</div>";
@@ -644,7 +735,27 @@
     wrap.innerHTML = html;
   }
 
+  function clearVisited() {
+    if (!visited.size) {
+      showToast("비울 다녀온 목록이 없어요");
+      return;
+    }
+    var ids = Array.from(visited);
+    visited.clear();
+    saveVisited();
+    ids.forEach(syncVisitedCards);
+    var vsc = $("#visitedSheetCount");
+    if (vsc) vsc.textContent = "0";
+    if (currentModalId && ids.indexOf(currentModalId) !== -1) updateModalVisited(findById(currentModalId));
+    renderWishList();
+    showToast("다녀온 기록을 비웠어요");
+  }
+
   function clearWishlist() {
+    if (wishSheetTab === "visited") {
+      clearVisited();
+      return;
+    }
     if (!wishlist.size) {
       showToast("비울 찜 목록이 없어요");
       return;
@@ -829,6 +940,7 @@
     showStaticGroup("data-item-actions", item.id);
 
     updateModalBookmark(item);
+    updateModalVisited(item);
 
     var modal = $("#placeModal");
     if (modal.hidden) {
@@ -1108,12 +1220,20 @@
       if (opener) openModal(opener.getAttribute("data-open"));
     });
 
-    /* 찜 FAB → 찜 시트 */
+    /* 찜 FAB → 찜·다녀온 곳 시트 */
     $("#wishFab").addEventListener("click", function () {
       lastFocused = document.activeElement || null;
-      renderWishList();
+      setWishTab("wish");
       openOverlay("wishSheet");
     });
+    var wishTabs = $("#wishSheet").querySelector(".wish-tabs");
+    if (wishTabs) {
+      wishTabs.addEventListener("click", function (ev) {
+        var tab = ev.target.closest("[data-wish-tab]");
+        if (!tab) return;
+        setWishTab(tab.getAttribute("data-wish-tab"));
+      });
+    }
     $("#wishClose").addEventListener("click", function () { closeOverlay("wishSheet"); });
     $("#wishSheet").addEventListener("click", function (ev) {
       if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-wish-close") !== null) closeOverlay("wishSheet");
@@ -1122,7 +1242,9 @@
     $("#wishList").addEventListener("click", function (ev) {
       var rm = ev.target.closest("[data-wish-remove]");
       if (rm) {
-        toggleWishlist(rm.getAttribute("data-wish-remove"));
+        var rid = rm.getAttribute("data-wish-remove");
+        if (wishSheetTab === "visited") toggleVisited(rid);
+        else toggleWishlist(rid);
         return;
       }
       var open = ev.target.closest("[data-wish-open]");
@@ -1148,6 +1270,9 @@
     });
     $("#modalBookmark").addEventListener("click", function () {
       if (currentModalId) toggleWishlist(currentModalId);
+    });
+    $("#modalVisited").addEventListener("click", function () {
+      if (currentModalId) toggleVisited(currentModalId);
     });
     $("#modalNearby").addEventListener("click", function (ev) {
       var card = ev.target.closest("[data-nearby]");
@@ -1192,6 +1317,22 @@
     }
   }
 
+  function syncToolbar() {
+    var root = document.documentElement;
+    var header = $(".app-header");
+    if (root && root.style && typeof root.style.setProperty === "function" && header && header.offsetHeight) {
+      root.style.setProperty("--header-h", header.offsetHeight + "px");
+    }
+    var bar = $("#toolbar");
+    if (bar) bar.classList.toggle("is-stuck", typeof window.scrollY === "number" && window.scrollY > 2);
+  }
+
+  function initToolbar() {
+    syncToolbar();
+    window.addEventListener("scroll", syncToolbar, { passive: true });
+    window.addEventListener("resize", syncToolbar);
+  }
+
   function init() {
     buildSeasonTabs();
     buildRegionBar();
@@ -1199,6 +1340,7 @@
     buildFilterOptions();
     fillStaticInfo();
     bindEvents();
+    initToolbar();
     initFx();
     render();
   }

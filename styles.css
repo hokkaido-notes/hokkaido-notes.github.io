@@ -23,6 +23,10 @@
   --font-stack: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
+  --header-h: calc(var(--safe-top) + 43px);
+  --visited: #2F7A6B;
+  --visited-soft: #E8F4F1;
+  --visited-line: #B9DDD4;
 }
 
 * { box-sizing: border-box; }
@@ -83,15 +87,15 @@ a { color: var(--blue); }
 
 .header-inner {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 10px;
+  padding-top: 9px;
   padding-bottom: 9px;
 }
 
 .header-titles h1 {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -100,7 +104,7 @@ a { color: var(--blue); }
 }
 
 .header-note {
-  margin: 0 0 2px;
+  margin: 0;
   font-size: 11px;
   color: var(--muted);
   white-space: nowrap;
@@ -939,7 +943,6 @@ a { color: var(--blue); }
   background: var(--paper-2);
   padding: 22px 0 calc(28px + var(--safe-bottom));
 }
-.footer-brand { margin: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--muted); }
 .footer-note { margin: 0 0 8px; font-size: 12px; color: var(--ink-2); line-height: 1.65; }
 .footer-small { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.65; }
 
@@ -954,8 +957,7 @@ a { color: var(--blue); }
   .header-titles h1 { font-size: 20px; }
 }
 
-/* v3.2.1: 검색창 최상단 배치 여백 정리 */
-.explorer > .search-row { margin-top: 2px; margin-bottom: 10px; }
+/* v3.2.1: 검색창 최상단 배치 여백 정리 (v3.7: 검색·지역·카테고리는 .toolbar 안으로 이동) */
 .explorer > .season-tabs { margin-top: 0; margin-bottom: 8px; }
 
 /* v3.3: 슬레이트 라벤더 포인트(10% 절제) · 하트 찜 버튼 · 5단계 타이포 정리 */
@@ -1084,3 +1086,102 @@ a { color: var(--blue); }
   font-size: 11px;
   padding: 1px 6px;
 }
+
+/* =========================================================
+   v3.7: 고정 툴바 · 이모지 절제 · 다녀왔음 체크리스트
+   ========================================================= */
+
+/* 헤더 아래에 붙어 따라오는 컴팩트 툴바 (검색 → 지역 → 카테고리) */
+.toolbar {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 25;
+  background: rgba(246, 248, 251, 0.94);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+  margin: 0 -16px;
+  padding: 4px 16px 0;
+  transition: box-shadow 0.18s ease;
+}
+.toolbar.is-stuck {
+  box-shadow: 0 6px 16px rgba(22, 41, 58, 0.08);
+}
+.toolbar .search-row { margin: 0 0 6px; }
+.toolbar .search-field,
+.toolbar .fx-chip,
+.toolbar .filter-btn { height: 38px; }
+.toolbar .region-bar { padding: 0 16px 6px; }
+.toolbar .region-chip { height: 30px; }
+.toolbar .cat-bar { padding: 0 0 6px; }
+.toolbar .cat-bar .opt-chip { height: 28px; }
+.toolbar .opt-emoji { font-size: 12px; line-height: 1; }
+
+/* 이모지는 절제해서: 아주 작은 라벨 앞 장식 */
+.h-emoji { font-style: normal; letter-spacing: 0; margin-right: 1px; }
+.modal-section h3 .h-emoji { font-size: 12px; }
+
+/* 다녀왔음 — 카드 메타의 미세 칩 + 은은한 카드 상태 */
+.place-card.is-visited { border-color: var(--visited-line); }
+.meta-visited {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--visited-soft);
+  color: #24695C;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.card-meta > .meta-text:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* 찜/다녀온 곳 시트 — 2탭 전환 */
+.wish-head { gap: 8px; }
+.wish-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  min-width: 0;
+  border-radius: var(--radius-pill);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+}
+.wish-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wish-tab .sheet-count { margin-left: 0; font-size: 12px; }
+.wish-tab.is-active {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(22, 41, 58, 0.12);
+}
+.wish-row.is-visited-row .wish-row-meta { color: #24695C; }
+
+/* 상세 모달 하단 — 찜하기 옆 다녀왔어요 보조 토글 */
+.btn-visited { background: var(--card); border-color: var(--visited-line); color: var(--visited); }
+.btn-visited[aria-pressed="true"], .btn-visited.is-visited {
+  background: var(--visited-soft);
+  border-color: var(--visited);
+  color: #1F5F52;
+}
+.modal-footer { flex-wrap: wrap; gap: 6px; padding: 10px 12px 12px; }
+.modal-footer .btn { padding: 0 7px; }
+.modal-footer-toggles { flex: 1 1 auto; display: flex; gap: 6px; min-width: 0; }
+.modal-footer-toggles .btn { flex: 1 1 0; }

@@ -19,7 +19,6 @@
   <header class="app-header">
     <div class="wrap header-inner">
       <div class="header-titles">
-        <p class="eyebrow">HOKKAIDO TRAVEL NOTES</p>
         <h1>홋카이도 여행 가이드</h1>
       </div>
       <p class="header-note">2026–27 · 100곳</p>
@@ -30,31 +29,34 @@
     <section class="explorer wrap" id="explorer" aria-labelledby="explorerTitle">
       <h2 class="sr-only" id="explorerTitle">여행 장소 탐색</h2>
 
-      <!-- 검색 + 환율 + 필터 -->
-      <div class="search-row">
-        <label class="search-field">
-          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <line x1="15.8" y1="15.8" x2="20.5" y2="20.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-          <input id="searchInput" type="search" placeholder="장소·지역·메뉴 검색" autocomplete="off" enterkeyhint="search" aria-label="키워드 검색">
-          <button class="search-clear" id="searchClear" type="button" aria-label="검색어 지우기" hidden>✕</button>
-        </label>
-        <button class="fx-chip" id="fxToggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fxSheet">
-          <span class="fx-chip-label" id="fxRate" aria-live="polite">¥100 = 825원</span>
-        </button>
-        <button class="filter-btn" id="filterBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="filterSheet">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span>필터</span>
-          <span class="filter-count" id="filterCount" hidden>0</span>
-        </button>
+      <!-- 고정 툴바: 스크롤해도 헤더 아래에 붙어 따라오는 검색·지역·카테고리 -->
+      <div class="toolbar" id="toolbar">
+        <!-- 검색 + 환율 + 필터 -->
+        <div class="search-row">
+          <label class="search-field">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <line x1="15.8" y1="15.8" x2="20.5" y2="20.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <input id="searchInput" type="search" placeholder="장소·지역·메뉴 검색" autocomplete="off" enterkeyhint="search" aria-label="키워드 검색">
+            <button class="search-clear" id="searchClear" type="button" aria-label="검색어 지우기" hidden>✕</button>
+          </label>
+          <button class="fx-chip" id="fxToggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fxSheet">
+            <span class="fx-chip-label" id="fxRate" aria-live="polite">¥100 = 825원</span>
+          </button>
+          <button class="filter-btn" id="filterBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="filterSheet">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span>필터</span>
+            <span class="filter-count" id="filterCount" hidden>0</span>
+          </button>
+        </div>
+
+        <!-- 지역 선택 바 -->
+        <div class="region-bar" id="regionBar" role="group" aria-label="지역 선택"></div>
+
+        <!-- 카테고리 선택 바 (관광지·맛집·카페·축제·기념품·공연·투어 메인 노출, 중복 제거) -->
+        <div class="cat-bar" id="filterCats" role="group" aria-label="카테고리 선택"></div>
       </div>
-
-      <!-- 지역 선택 바 -->
-      <div class="region-bar" id="regionBar" role="group" aria-label="지역 선택"></div>
-
-      <!-- 카테고리 선택 바 (관광지·맛집·카페·축제·기념품·공연·투어 메인 노출, 중복 제거) -->
-      <div class="cat-bar" id="filterCats" role="group" aria-label="카테고리 선택"></div>
 
       <!-- 결과 요약 + 컴팩트 출처 링크 -->
       <div class="result-bar result-bar--compact">
@@ -93,7 +95,6 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p class="footer-brand">HOKKAIDO TRAVEL NOTES</p>
       <p class="footer-note">
         모든 장소·축제·기념품 정보는 <strong>2026년 12월 28일 기준</strong> 공식 관광 사이트·시설 공식 페이지·공개 자료로 확인했습니다.
         축제 일정·영업시간·가격은 변경될 수 있으니 방문 전 공식 정보를 꼭 확인하세요.
@@ -105,7 +106,7 @@
   </footer>
 
   <!-- 우하단 플로팅 찜 버튼 -->
-  <button class="wish-fab" id="wishFab" type="button" aria-label="찜한 곳 보기" aria-haspopup="dialog" aria-controls="wishSheet">
+  <button class="wish-fab" id="wishFab" type="button" aria-label="찜·다녀온 곳 보기" aria-haspopup="dialog" aria-controls="wishSheet">
     <span class="wish-fab-emoji" aria-hidden="true">🤍</span>
     <span class="wish-fab-count" id="wishCount">0</span>
   </button>
@@ -115,13 +116,17 @@
     <div class="sheet-backdrop" data-wish-close></div>
     <div class="sheet-panel sheet-panel--tall" role="document">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2 id="wishTitle">찜한 곳 <span class="sheet-count" id="wishSheetCount">0</span></h2>
+      <div class="sheet-head wish-head">
+        <h2 class="sr-only" id="wishTitle">찜한 곳 · 다녀온 곳</h2>
+        <div class="wish-tabs" role="tablist" aria-label="저장한 곳 목록 전환">
+          <button class="wish-tab is-active" id="wishTabWish" type="button" role="tab" aria-selected="true" aria-controls="wishList" data-wish-tab="wish">🤍 찜한 곳 <span class="sheet-count" id="wishSheetCount">0</span></button>
+          <button class="wish-tab" id="wishTabVisited" type="button" role="tab" aria-selected="false" aria-controls="wishList" data-wish-tab="visited">✅ 다녀온 곳 <span class="sheet-count" id="visitedSheetCount">0</span></button>
+        </div>
         <button class="sheet-close" id="wishClose" type="button" aria-label="닫기">✕</button>
       </div>
       <div class="wish-body" id="wishList"></div>
       <div class="sheet-foot">
-        <button class="btn btn-ghost" id="wishClear" type="button">전체 지우기</button>
+        <button class="btn btn-ghost" id="wishClear" type="button">찜 전체 지우기</button>
       </div>
     </div>
   </div>
@@ -137,11 +142,11 @@
       </div>
       <div class="filter-body" id="filterBody">
 <section class="filter-group">
-          <h3>계절</h3>
+          <h3><span class="h-emoji" aria-hidden="true">🗓️</span> 계절</h3>
           <div class="filter-options" id="filterSeasons"></div>
         </section>
         <section class="filter-group">
-          <h3>테마</h3>
+          <h3><span class="h-emoji" aria-hidden="true">✨</span> 테마</h3>
           <div class="filter-options" id="filterThemes"></div>
         </section>
       </div>
@@ -240,22 +245,22 @@
           </section>
 
           <section class="modal-section modal-access" id="modalAccessWrap" hidden>
-            <h3>찾아가기</h3>
+            <h3><span class="h-emoji" aria-hidden="true">📍</span> 찾아가기</h3>
             <p id="modalAccess"></p>
           </section>
 
           <section class="modal-section modal-transit" id="modalTransitWrap" hidden>
-            <h3>이동·결항 주의</h3>
+            <h3><span class="h-emoji" aria-hidden="true">⚠️</span> 이동·결항 주의</h3>
             <p id="modalTransit"></p>
           </section>
 
           <section class="modal-section modal-payment" id="modalPaymentWrap" hidden>
-            <h3>결제</h3>
+            <h3><span class="h-emoji" aria-hidden="true">💳</span> 결제</h3>
             <p id="modalPayment"></p>
           </section>
 
           <section class="modal-section modal-reservation" id="modalReservation" hidden>
-            <h3>예약 안내</h3>
+            <h3><span class="h-emoji" aria-hidden="true">📅</span> 예약 안내</h3>
             <p class="reservation-line">
               <span class="res-tag" id="modalReservationBadge"></span>
               <span id="modalReservationNote"></span>
@@ -512,7 +517,10 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-bookmark" id="modalBookmark" type="button" aria-pressed="false">♡ 찜하기</button>
+        <div class="modal-footer-toggles">
+          <button class="btn btn-bookmark" id="modalBookmark" type="button" aria-pressed="false">♡ 찜하기</button>
+          <button class="btn btn-visited" id="modalVisited" type="button" aria-pressed="false">다녀왔어요</button>
+        </div>
         <!-- 항목별 공식·지도 정적 링크 (href는 파일에 고정, JS는 hidden만 전환) -->
         <div class="modal-footer-actions" id="modalFooterActions">
           <!-- STATIC_ACTIONS_START -->
