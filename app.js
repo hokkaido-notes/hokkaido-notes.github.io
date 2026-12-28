@@ -1756,3 +1756,13 @@
     if (card) card.classList.toggle('is-visited', nowVisited);
   }, true);
 })();
+
+/* === v4.6: Header refresh button === */
+(function () {
+  var btn = document.getElementById('headerRefreshBtn');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      window.location.reload();
+    });
+  }
+})();

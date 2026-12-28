@@ -1789,3 +1789,35 @@ footer #sourcesBtn {
   justify-content: space-between !important;
   width: 100% !important;
 }
+
+/* === v4.6: Soft slate circle so 🤍 emoji pops cleanly + crisp header refresh button === */
+.wish-fab {
+  background: #475569 !important;
+  border: 1px solid #334155 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16) !important;
+}
+.wish-fab-emoji {
+  font-size: 20px !important;
+  line-height: 1 !important;
+}
+.header-refresh-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 24px !important;
+  height: 24px !important;
+  margin-left: 4px !important;
+  border-radius: 50% !important;
+  border: 1px solid #E5E7EB !important;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  vertical-align: middle !important;
+}
+.header-refresh-btn:active {
+  transform: scale(0.92) !important;
+}
