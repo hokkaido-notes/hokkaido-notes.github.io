@@ -72,19 +72,7 @@
         <div class="cat-bar" id="filterCats" role="group" aria-label="카테고리 선택"></div>
       </div>
 
-            <div class="source-banner-row">
-        <div class="result-row">
-          <p class="results-meta" id="resultsMeta" aria-live="polite"></p>
-          <div class="result-bar-right">
-            <button class="reset-link" id="resetFilters" type="button" hidden>초기화</button>
-            <button class="sources-inline" id="sourcesBtn" type="button" aria-haspopup="dialog">
-              데이터 출처 보기 →
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 중복 제거: 계절·테마·보조 토글은 [필터] 안에서만 표시 (DOM 호환 유지) -->
+            <!-- 중복 제거: 계절·테마·보조 토글은 [필터] 안에서만 표시 (DOM 호환 유지) -->
       <nav class="season-tabs" id="seasonTabs" aria-label="계절 선택" hidden></nav>
       <div class="theme-bar" id="themeBar" role="group" aria-label="테마 선택" hidden></div>
       <div hidden>
@@ -118,6 +106,17 @@
         사진 출처: Wikimedia Commons (사진별 저작자·라이선스는 상세 화면에 표기) · 가격은 엔화(¥) 기준이며 원화 환산은 참고용입니다 · 환율: open.er-api.com 실시간(실패 시 frankfurter.dev) · 환율은 실시간으로 불러오며, 실패하면 원화 환산 없이 엔화로만 표시합니다.
       </p>
     </div>
+      <div class="source-banner-row">
+        <div class="result-row">
+          <p class="results-meta" id="resultsMeta" aria-live="polite"></p>
+          <div class="result-bar-right">
+            <button class="reset-link" id="resetFilters" type="button" hidden>초기화</button>
+            <button class="sources-inline" id="sourcesBtn" type="button" aria-haspopup="dialog">
+              데이터 출처 보기 →
+            </button>
+          </div>
+        </div>
+      </div>
   </footer>
 
   <!-- 우하단 플로팅 찜 버튼 -->

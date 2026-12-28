@@ -1722,3 +1722,17 @@ footer {
   gap: 8px !important;
   width: 100% !important;
 }
+
+/* === v4.3: Keep footer source button quiet & subtle === */
+footer .source-banner-row {
+  margin: 12px 0 6px !important;
+}
+footer .sources-inline,
+footer #sourcesBtn {
+  background: transparent !important;
+  border: 1px solid #E5E7EB !important;
+  color: #6B7280 !important;
+  width: auto !important;
+  padding: 6px 14px !important;
+  font-size: 12px !important;
+}
