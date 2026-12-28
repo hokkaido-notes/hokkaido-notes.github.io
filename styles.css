@@ -155,20 +155,23 @@ button, input, textarea { font-family: inherit; }
 .tag-sns { background: #f3e8ff; color: #6b21a8; }
 .tag-res { background: var(--red-soft); color: var(--red); }
 
-/* Horizontal Split List (Default: 추천순 / 날짜순 / 검색 / 단일 지역) */
-.split-list { display: flex; flex-direction: column; gap: 14px; }
+/* Horizontal Split List (Default: 추천순 / 시즌순 / 검색 / 단일 지역) */
+.split-list { display: flex; flex-direction: column; gap: 0; }
 .split-card {
   display: grid; grid-template-columns: 118px 1fr; gap: 12px; align-items: start;
-  padding-bottom: 14px; border-bottom: 1px solid #eef2f6; cursor: pointer;
+  padding: 13px 0; border-bottom: 1px solid #eef2f6; cursor: pointer;
 }
-.split-card:last-child { border-bottom: 0; padding-bottom: 2px; }
+.split-card:first-child { padding-top: 2px; }
+.split-card:last-child { border-bottom: 0; padding-bottom: 4px; }
 .split-card.is-visited .split-img img { opacity: 0.72; filter: grayscale(18%); }
 .split-img {
   position: relative; width: 118px; height: 88px;
   border-radius: 12px; overflow: hidden; background: #eef2f6; flex-shrink: 0;
 }
 .split-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.split-body { min-width: 0; }
+.split-body { min-width: 0; display: flex; flex-direction: column; }
+.split-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.split-head .title-row { min-width: 0; flex: 1; }
 .split-name {
   margin: 0; font-size: 14.5px; font-weight: 800; line-height: 1.28; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -176,16 +179,15 @@ button, input, textarea { font-family: inherit; }
 .split-meta { margin: 2px 0 4px; font-size: 11px; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 5px; }
 .v-dot { font-size: 10px; font-weight: 800; color: var(--green); }
 .split-desc {
-  margin: 0; font-size: 11.5px; color: #475569; line-height: 1.38;
+  margin: 0; font-size: 11.5px; color: #475569; line-height: 1.4;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.split-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; min-height: 26px; }
-.split-price { font-size: 12px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+.split-price { margin-top: 5px; font-size: 12px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
 
-/* Minimal Borderless Bookmark Icon Button */
+/* Minimal Borderless Bookmark Icon Button (Top-Right Aligned) */
 .wish-btn {
-  width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
-  border: 0; background: transparent; color: #b2bfd0; padding: 0;
+  width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
+  border: 0; background: transparent; color: #b2bfd0; padding: 0; margin: -2px -2px 0 0;
   display: flex; align-items: center; justify-content: center; cursor: pointer;
   transition: color 0.14s ease, transform 0.12s ease;
 }
