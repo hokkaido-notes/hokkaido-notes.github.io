@@ -644,6 +644,9 @@ body.editing .hide-btn { display: flex; }
   z-index: 70;
   background: rgba(17, 24, 33, 0.42);
 }
+.backdrop[hidden],
+.sheet[hidden],
+.gas-toast[hidden] { display: none; }
 .sheet {
   position: fixed;
   left: 50%;
