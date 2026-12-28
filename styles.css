@@ -1562,3 +1562,34 @@ footer .wrap {
   color: #FFFFFF !important;
   font-weight: 700 !important;
 }
+
+/* === v3.8.9: Lock EXACT same 480px~560px crisp mobile-width column on BOTH mobile & desktop! === */
+html, body {
+  background: #ECEFF4;
+}
+.app-header,
+.explorer,
+main#explorer,
+.site-footer,
+footer {
+  max-width: 560px !important;
+  width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+.card-grid,
+.grid,
+.place-grid,
+.sections .card-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+@media (min-width: 561px) {
+  .scroll-top-fab {
+    right: max(16px, calc(50% - 280px + 14px)) !important;
+  }
+  .wish-fab {
+    right: max(16px, calc(50% - 280px + 14px)) !important;
+  }
+}
