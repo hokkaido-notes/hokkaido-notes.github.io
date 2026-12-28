@@ -181,9 +181,26 @@
       return;
     }
 
-    if (state.sort === "date") {
+    if (state.sort === "season") {
+      var m = new Date().getMonth() + 1;
+      var curOrder = (m === 12 || m <= 2) ? ["winter", "spring", "summer", "autumn"]
+        : (m <= 5) ? ["spring", "summer", "autumn", "winter"]
+        : (m <= 8) ? ["summer", "autumn", "winter", "spring"]
+        : ["autumn", "winter", "spring", "summer"];
+      var seasonRank = function (it) {
+        var ss = (it.seasons || []).filter(function (x) { return x && x !== "all"; });
+        if (!ss.length) return 10;
+        var best = 9;
+        ss.forEach(function (k) {
+          var idx = curOrder.indexOf(k);
+          if (idx >= 0 && idx < best) best = idx;
+        });
+        return best;
+      };
       list.sort(function (a, b) {
-        return String(b.addedOn || "").localeCompare(String(a.addedOn || ""));
+        var d = seasonRank(a) - seasonRank(b);
+        if (d !== 0) return d;
+        return ((b.mustSee ? 2 : 0) + (b.hotPick ? 1 : 0)) - ((a.mustSee ? 2 : 0) + (a.hotPick ? 1 : 0));
       });
     } else if (state.sort === "rec") {
       list.sort(function (a, b) {
