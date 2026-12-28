@@ -182,15 +182,18 @@ button, input, textarea { font-family: inherit; }
 .split-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; min-height: 26px; }
 .split-price { font-size: 12px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
 
-/* Single Clean + Circle Button */
+/* Minimal Borderless Bookmark Icon Button */
 .wish-btn {
-  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
-  border: 1px solid #d5dfec; background: #ffffff; color: var(--navy);
-  font-size: 14px; font-weight: 800; line-height: 1;
+  width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+  border: 0; background: transparent; color: #b2bfd0; padding: 0;
   display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: color 0.14s ease, transform 0.12s ease;
 }
-.wish-btn:active { transform: scale(0.92); }
-.wish-btn.on { background: var(--navy); border-color: var(--navy); color: #ffffff; font-size: 12px; }
+.wish-btn svg { width: 17px; height: 17px; display: block; }
+.wish-btn:hover { color: #5b87b8; }
+.wish-btn:active { transform: scale(0.88); }
+.wish-btn.on { color: #4a82b8; }
+.wish-btn.on svg path { fill: currentColor; stroke: currentColor; }
 
 /* Region Swipe Rails (Auto-activated on 지역순 + 전 지역) */
 .rail-sec + .rail-sec { margin-top: 24px; }
