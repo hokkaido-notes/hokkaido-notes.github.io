@@ -75,7 +75,7 @@
     var sList = (it.seasons || []).filter(function (x) { return x && x !== "all"; });
     var sLbl = formatSeasonLabel(sList);
     if (sLbl) arr.push({ label: sLbl, kind: "season" });
-    if (it.mustSee) arr.push({ label: "필수 명소", kind: "must" });
+    if (it.mustSee) arr.push({ label: "꼭 갈 곳", kind: "must" });
     if (it.hotPick) arr.push({ label: "SNS 추천", kind: "sns" });
     if (it.reservationStatus === "required" || String(it.reservation || "").indexOf("필수") >= 0) {
       arr.push({ label: "예약 필수", kind: "res" });
