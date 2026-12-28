@@ -1598,3 +1598,110 @@ footer {
   border-bottom: 1px solid #F3F4F6 !important;
   z-index: 31 !important;
 }
+
+/* === v4.1: One-Color Restraint (kill 5 competing colors -> pure white + neutral gray + 1 quiet blue!) === */
+/* Sort segment: calm white active pill inside soft gray track (NO heavy black pill!) */
+.sort-ctl, #sortCtl {
+  background: #F3F4F6 !important;
+  border: none !important;
+  padding: 3px !important;
+  border-radius: 999px !important;
+}
+.sort-ctl .sort-btn {
+  color: #6B7280 !important;
+  font-weight: 500 !important;
+  font-size: 12px !important;
+  padding: 5px 11px !important;
+}
+.sort-ctl .sort-btn.is-active,
+.sort-ctl .sort-btn[aria-pressed="true"] {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Edit pill: calm neutral hairline */
+.edit-btn, #editToggle {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  color: #374151 !important;
+  font-weight: 500 !important;
+  padding: 6px 12px !important;
+}
+
+/* Source banner: ultra-quiet light bar (NO heavy blue block!) */
+.sources-inline, #sourcesBtn {
+  background: #F9FAFB !important;
+  border: 1px solid #ECEEF2 !important;
+  color: #4B5563 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+}
+.sources-inline .notice-tag {
+  background: #E5E7EB !important;
+  color: #374151 !important;
+  font-weight: 600 !important;
+  padding: 2px 6px !important;
+  border-radius: 5px !important;
+}
+
+/* FX button: kill stray lavender!! Match search & filter in pure white! */
+.fx-btn, #fxBtn {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  color: #111827 !important;
+  font-weight: 600 !important;
+}
+.filter-btn, #filterBtn {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  color: #374151 !important;
+  font-weight: 500 !important;
+}
+.search-box {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 10px !important;
+}
+.fx-btn, #fxBtn, .filter-btn, #filterBtn {
+  border-radius: 10px !important;
+}
+
+/* Region row: quiet neutral active (NO duplicate double blue box!) */
+.region-chip {
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2 !important;
+  color: #4B5563 !important;
+  font-weight: 500 !important;
+}
+.region-chip.is-active,
+.region-chip[aria-pressed="true"] {
+  background: #111827 !important;
+  border: 1px solid #111827 !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+}
+
+/* Category row: light crisp neutral-tinted active, clean subtle hairline */
+.cat-bar .opt-chip {
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2 !important;
+  color: #4B5563 !important;
+  font-weight: 500 !important;
+}
+.cat-bar .opt-chip.is-active,
+.cat-bar .opt-chip[aria-pressed="true"] {
+  background: #EFF6FF !important;
+  border: 1px solid #93C5FD !important;
+  color: #1D4ED8 !important;
+  font-weight: 600 !important;
+}
+
+/* Clean right edge fade so clipped items look intentionally scrollable */
+.region-bar, .cat-bar {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%) !important;
+}
