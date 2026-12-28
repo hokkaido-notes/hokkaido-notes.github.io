@@ -61,14 +61,20 @@
     showToast._tm = setTimeout(function () { t.hidden = true; }, 2400);
   }
 
+  function formatSeasonLabel(sList) {
+    if (!sList.length) return "";
+    if (sList.length === 1) return SEASON_LABELS[sList[0]] || sList[0];
+    if (sList.length === 3 && sList.indexOf("spring") >= 0 && sList.indexOf("summer") >= 0 && sList.indexOf("autumn") >= 0) {
+      return "봄~가을";
+    }
+    return sList.map(function (k) { return SEASON_LABELS[k] || k; }).join("·");
+  }
+
   function getBadges(it) {
     var arr = [];
     var sList = (it.seasons || []).filter(function (x) { return x && x !== "all"; });
-    if (sList.length === 1) {
-      arr.push({ label: SEASON_LABELS[sList[0]] || sList[0], kind: "season" });
-    } else if (it.recommendedSeason && SEASON_LABELS[it.recommendedSeason] && it.recommendedSeason !== "all") {
-      arr.push({ label: SEASON_LABELS[it.recommendedSeason], kind: "season" });
-    }
+    var sLbl = formatSeasonLabel(sList);
+    if (sLbl) arr.push({ label: sLbl, kind: "season" });
     if (it.mustSee) arr.push({ label: "필수 명소", kind: "must" });
     if (it.hotPick) arr.push({ label: "SNS 추천", kind: "sns" });
     if (it.reservationStatus === "required" || String(it.reservation || "").indexOf("필수") >= 0) {
@@ -77,10 +83,11 @@
     return arr.slice(0, 3);
   }
 
-  function badgeHtml(it) {
+  function badgeHtml(it, inlineMode) {
     var b = getBadges(it);
     if (!b.length) return "";
-    return '<div class="b-row">' + b.map(function (x) {
+    var cls = inlineMode ? "b-inline" : "b-row";
+    return '<div class="' + cls + '">' + b.map(function (x) {
       return '<span class="tag tag-' + x.kind + '">' + esc(x.label) + '</span>';
     }).join("") + '</div>';
   }
@@ -204,8 +211,8 @@
             var vCls = visited[it.id] ? " is-visited" : "";
             return '<article class="rail-card' + vCls + '" data-id="' + esc(it.id) + '">' +
               '<div class="rail-img"><img src="' + esc(it.image) + '" alt="' + esc(it.name) + '" loading="lazy" /></div>' +
-              '<div class="rail-info">' + badgeHtml(it) +
-                '<h3 class="rail-name">' + esc(it.name) + '</h3>' +
+              '<div class="rail-info">' +
+                '<div class="title-row"><h3 class="rail-name">' + esc(it.name) + '</h3>' + badgeHtml(it, true) + '</div>' +
                 '<div class="rail-foot">' +
                   '<span class="rail-meta">' + esc(it.category) + (p ? ' · ' + esc(p) : '') + (visited[it.id] ? ' · 다녀옴' : '') + '</span>' +
                   '<button type="button" class="wish-btn' + wOn + '" data-wish="' + esc(it.id) + '" aria-label="찜하기">' + (wished[it.id] ? '✓' : '+') + '</button>' +
@@ -220,8 +227,7 @@
         return '<article class="split-card' + vCls + '" data-id="' + esc(it.id) + '">' +
           '<div class="split-img"><img src="' + esc(it.image) + '" alt="' + esc(it.name) + '" loading="lazy" /></div>' +
           '<div class="split-body">' +
-            badgeHtml(it) +
-            '<h3 class="split-name">' + esc(it.name) + '</h3>' +
+            '<div class="title-row"><h3 class="split-name">' + esc(it.name) + '</h3>' + badgeHtml(it, true) + '</div>' +
             '<p class="split-meta"><span>' + esc(it.region) + ' · ' + esc(it.category) + '</span>' + (visited[it.id] ? '<span class="v-dot">· 다녀옴</span>' : '') + '</p>' +
             '<p class="split-desc">' + esc(it.summary || "") + '</p>' +
             '<div class="split-foot">' +
@@ -261,12 +267,26 @@
 
   function openDetail(it) {
     var facts = "";
+    if (Array.isArray(it.highlights) && it.highlights.length) {
+      facts += '<div class="sh-fact"><b>핵심 포인트</b><ul class="sh-hl">' + it.highlights.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join("") + '</ul></div>';
+    }
     if (it.period) facts += '<div class="sh-fact"><b>운영·시기</b><br>' + esc(it.period) + '</div>';
+    if (it.stayDuration) facts += '<div class="sh-fact"><b>권장 소요 시간</b><br>' + esc(it.stayDuration) + '</div>';
     if (it.bestTime) facts += '<div class="sh-fact"><b>추천 시간대</b><br>' + esc(it.bestTime) + '</div>';
+    if (it.departure) facts += '<div class="sh-fact"><b>출발지</b><br>' + esc(it.departure) + '</div>';
+    if (it.purchaseAt) facts += '<div class="sh-fact"><b>구매처</b><br>' + esc(it.purchaseAt) + '</div>';
     if (it.reservationNote || it.reservation) facts += '<div class="sh-fact"><b>예약 안내</b><br>' + esc(it.reservationNote || it.reservation) + '</div>';
     if (it.payment) facts += '<div class="sh-fact"><b>결제</b><br>' + esc(it.payment) + '</div>';
     if (it.transitNote || it.accessNote) facts += '<div class="sh-fact"><b>이동·결항 주의</b><br>' + esc(it.transitNote || it.accessNote) + '</div>';
     if (it.tips || it.localTip) facts += '<div class="sh-fact"><b>알아두면 좋은 팁</b><br>' + esc(it.tips || it.localTip) + '</div>';
+    if (Array.isArray(it.nearbyIds) && it.nearbyIds.length) {
+      var nbs = it.nearbyIds.map(function (nid) { return items.find(function (x) { return x.id === nid; }); }).filter(Boolean);
+      if (nbs.length) {
+        facts += '<div class="sh-fact"><b>가까운 주변 장소</b><div class="nearby-row">' +
+          nbs.map(function (nb) { return '<button type="button" class="nb-chip" data-nb="' + esc(nb.id) + '">' + esc(nb.name) + ' →</button>'; }).join("") +
+        '</div></div>';
+      }
+    }
 
     var links = "";
     if (it.mapUrl) links += '<a class="sh-link" href="' + esc(it.mapUrl) + '" target="_blank" rel="noopener">구글맵 보기</a>';
@@ -299,6 +319,15 @@
       saveSet(WISH_KEY, wished);
       render();
       openDetail(it);
+    });
+    body.querySelectorAll("[data-nb]").forEach(function (nbBtn) {
+      nbBtn.addEventListener("click", function () {
+        var target = items.find(function (x) { return x.id === nbBtn.getAttribute("data-nb"); });
+        if (target) {
+          body.scrollTop = 0;
+          openDetail(target);
+        }
+      });
     });
     openSheet("detailSheet");
   }
