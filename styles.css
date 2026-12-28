@@ -1,4 +1,4 @@
-/* Hokkaido Travel Guide v6.0 — Original Split List + Region Swipe Rails · 0 !important */
+/* Hokkaido Travel Guide v6.0 — Original Split List + Region Swipe Rails · clean cascade */
 :root {
   --canvas: #eaeff5;
   --paper: #ffffff;
@@ -391,3 +391,52 @@ button, input, textarea { font-family: inherit; }
   resize: vertical; margin-bottom: 12px; outline: none; background: #f8fafc;
 }
 .req-input:focus { border-color: var(--navy); background: #ffffff; }
+
+/* v6.1: Title + Inline Badges Row + Nearby Jump Chips */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.title-row .split-name,
+.title-row .rail-name {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.b-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.b-inline .tag {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+.sh-hl {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  line-height: 1.55;
+}
+.sh-hl li { margin-bottom: 2px; }
+.nearby-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.nb-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #d5dfec;
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nb-chip:active { transform: scale(0.96); }
