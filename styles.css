@@ -392,34 +392,6 @@ button, input {
   white-space: nowrap;
 }
 
-/* ── 섹션 헤더 (간판) ── */
-.region-section {
-  margin-top: 12px;
-}
-.region-header {
-  background: #f1f3f5;
-  padding: 7px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  margin-bottom: 10px;
-  min-height: 36px;
-}
-.region-title {
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 0.4px;
-  color: var(--blue-dark);
-}
-.region-count {
-  position: absolute;
-  right: 12px;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--gray);
-}
-
 /* ── 3열 B마트형 카드 그리드 (단일 연속 흐름) ── */
 .grid3 {
   display: grid;
