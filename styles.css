@@ -1531,3 +1531,34 @@ footer .wrap {
   border-radius: 10px !important;
   box-sizing: border-box !important;
 }
+
+/* === v3.8.8: Collapse blank empty row -> single razor-sharp line: [sort][edit]  <-->  [12/28 출처 →] === */
+.result-bar--compact {
+  display: flex !important;
+  flex-direction: row-reverse !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  padding: 6px 0 6px !important;
+}
+.result-row {
+  width: auto !important;
+  flex: none !important;
+  gap: 6px !important;
+}
+.results-meta[style*="hidden"] {
+  display: none !important;
+}
+.sort-row {
+  width: auto !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  flex-wrap: nowrap !important;
+}
+.sort-ctl .sort-btn.is-active,
+.sort-ctl .sort-btn[aria-pressed="true"] {
+  background: #111827 !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+}
