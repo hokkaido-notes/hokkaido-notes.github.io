@@ -1272,3 +1272,116 @@ a { color: var(--blue); }
 }
 .edit-tip[hidden] { display: none; }
 body.is-editing .toast { bottom: calc(128px + var(--safe-bottom)); }
+
+/* === v3.8.1: Unified 680px centered 2-col layout + crisp single-line sort/edit controls === */
+.header-inner,
+.explorer,
+main#explorer,
+.toolbar,
+.site-footer,
+footer .wrap {
+  max-width: 680px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+.toolbar {
+  width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+/* Keep crisp 2-col large photo cards on BOTH mobile & desktop inside 680px */
+.grid,
+.card-grid,
+.place-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+/* Fix wrapped result-bar & dropped '편집' button -> razor-sharp clean single line! */
+.result-bar--compact {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  padding: 10px 0 6px !important;
+}
+.result-row {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+.sort-row {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  flex: none !important;
+}
+.sort-ctl, #sortCtl {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  background: #ECEFF4 !important;
+  border-radius: 999px !important;
+  padding: 2px !important;
+  gap: 1px !important;
+  border: 1px solid #E2E6EE !important;
+}
+.sort-ctl button, #sortCtl button, .sort-btn {
+  border: none !important;
+  background: transparent !important;
+  color: #5B6472 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 4px 8px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  line-height: 1.2 !important;
+}
+.sort-ctl button.is-active,
+.sort-ctl button[aria-pressed="true"],
+#sortCtl button.is-active,
+#sortCtl button[aria-pressed="true"] {
+  background: #FFFFFF !important;
+  color: #1E3A5F !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+}
+#editToggle, .edit-toggle {
+  white-space: nowrap !important;
+  flex: none !important;
+  border-radius: 999px !important;
+  padding: 5px 10px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  background: #FFFFFF !important;
+  border: 1px solid #D5DCE6 !important;
+  color: #334155 !important;
+}
+#editToggle.is-active, .edit-toggle.is-active {
+  background: #E11D48 !important;
+  border-color: #E11D48 !important;
+  color: #FFFFFF !important;
+}
+
+/* On very narrow phones (<480px), cleanly put sort+edit on row 2 still side-by-side (never drop '편집' alone!) */
+@media (max-width: 490px) {
+  .result-bar--compact {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+  .result-row {
+    justify-content: space-between !important;
+  }
+  .sort-row {
+    justify-content: space-between !important;
+    width: 100% !important;
+  }
+}
