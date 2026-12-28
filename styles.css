@@ -1273,182 +1273,82 @@ a { color: var(--blue); }
 .edit-tip[hidden] { display: none; }
 body.is-editing .toast { bottom: calc(128px + var(--safe-bottom)); }
 
-/* === v3.8.2: Zero-overlap 2-line result bar & clean 680px sticky toolbar === */
-.header-inner,
+/* === v4.0: Clean White Reset (strip all v3.8.x patchwork -> crisp, airy, zero heavy blobs!) === */
+:root {
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --line: #E5E7EB;
+  --ink: #111827;
+  --muted: #6B7280;
+  --accent: #2563EB;
+  --accent-soft: #EFF6FF;
+}
+
+html, body {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+}
+
+/* Identical crisp 560px column on mobile & desktop */
+.app-header,
 .explorer,
 main#explorer,
 .site-footer,
-footer .wrap {
-  max-width: 680px !important;
+footer {
+  max-width: 560px !important;
+  width: 100% !important;
   margin-left: auto !important;
   margin-right: auto !important;
   box-sizing: border-box !important;
-}
-.toolbar {
-  max-width: 680px !important;
-  width: auto !important;
-  margin: 0 -16px !important;
-  padding: 6px 16px 4px !important;
-  box-sizing: border-box !important;
-}
-@media (min-width: 712px) {
-  .toolbar {
-    margin: 0 auto !important;
-    padding: 6px 0 4px !important;
-  }
+  background: #FFFFFF !important;
 }
 
-/* Guaranteed ZERO overlap: always clean 2 balanced rows */
+.app-header {
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+.header-inner {
+  padding: 14px 16px 6px !important;
+}
+.header-inner h1 {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  color: #111827 !important;
+}
+.header-note, #headerNote {
+  font-size: 12px !important;
+  color: #6B7280 !important;
+  font-weight: 500 !important;
+}
+
+/* Clean explorer padding */
+.explorer, main#explorer {
+  padding: 0 16px 96px !important;
+}
+
+/* Row 1: Sort pills + Edit button on ONE crisp airy line */
 .result-bar--compact {
   display: flex !important;
-  flex-direction: column !important;
+  flex-direction: column-reverse !important;
   align-items: stretch !important;
-  gap: 8px !important;
-  padding: 10px 0 8px !important;
-}
-.result-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  flex-wrap: nowrap !important;
-  gap: 8px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-}
-.result-bar-right {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  flex: none !important;
-}
-.results-meta {
+  gap: 10px !important;
+  padding: 4px 0 10px !important;
   margin: 0 !important;
-  white-space: nowrap !important;
-}
-.sort-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  flex-wrap: nowrap !important;
-  gap: 8px !important;
-  width: 100% !important;
-}
-.sort-ctl, #sortCtl {
-  display: inline-flex !important;
-  align-items: center !important;
-  flex-wrap: nowrap !important;
-  background: #ECEFF4 !important;
-  border-radius: 999px !important;
-  padding: 2px !important;
-  gap: 2px !important;
-  border: 1px solid #E2E6EE !important;
-  flex: none !important;
-}
-.sort-ctl button, #sortCtl button, .sort-btn {
-  border: none !important;
-  background: transparent !important;
-  color: #5B6472 !important;
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  padding: 5px 10px !important;
-  border-radius: 999px !important;
-  white-space: nowrap !important;
-  line-height: 1.2 !important;
-}
-.sort-ctl button.is-active,
-.sort-ctl button[aria-pressed="true"],
-#sortCtl button.is-active,
-#sortCtl button[aria-pressed="true"] {
-  background: #FFFFFF !important;
-  color: #1E3A5F !important;
-  font-weight: 700 !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
-}
-#editToggle, .edit-toggle {
-  white-space: nowrap !important;
-  flex: none !important;
-  border-radius: 999px !important;
-  padding: 5px 12px !important;
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  line-height: 1.2 !important;
-  background: #FFFFFF !important;
-  border: 1px solid #D5DCE6 !important;
-  color: #334155 !important;
-}
-#editToggle.is-active, .edit-toggle.is-active {
-  background: #E11D48 !important;
-  border-color: #E11D48 !important;
-  color: #FFFFFF !important;
-}
-
-/* === v3.8.3: Sleek scroll-to-top floating circle right above the wish FAB === */
-.scroll-top-fab {
-  position: fixed;
-  right: 18px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
-  z-index: 39;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 1px solid #DCE3EC;
-  background: rgba(255, 255, 255, 0.94);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  color: #1E3A5F;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
-  cursor: pointer;
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
-.scroll-top-fab[hidden] {
-  display: none !important;
-}
-.scroll-top-fab:hover {
-  background: #FFFFFF;
-  transform: translateY(-2px);
-}
-.scroll-top-fab:active {
-  transform: scale(0.95);
-}
-@media (min-width: 720px) {
-  .scroll-top-fab {
-    right: max(18px, calc(50% - 340px + 14px));
-  }
-}
-
-/* === v3.8.4: Crisp conbini-list-inspired top order (count+sources -> sort+edit -> search+fx+filter -> region -> cat) === */
-.result-bar--compact {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 8px !important;
-  padding: 6px 0 8px !important;
-  margin: 0 !important;
-}
-.result-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
 }
 .sort-row {
   display: flex !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   gap: 6px !important;
+  width: 100% !important;
 }
 .sort-ctl, #sortCtl {
   display: inline-flex !important;
   align-items: center !important;
-  background: #ECEFF4 !important;
-  border: 1px solid #DFE4EC !important;
+  background: #F3F4F6 !important;
+  border: 1px solid #E5E7EB !important;
   border-radius: 999px !important;
   padding: 2px !important;
   gap: 1px !important;
@@ -1456,12 +1356,13 @@ footer .wrap {
 .sort-ctl .sort-btn {
   border: none !important;
   background: transparent !important;
-  color: #526071 !important;
-  font-size: 11.5px !important;
+  color: #4B5563 !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
-  padding: 5px 10px !important;
+  padding: 5px 11px !important;
   border-radius: 999px !important;
   white-space: nowrap !important;
+  line-height: 1.2 !important;
 }
 .sort-ctl .sort-btn.is-active,
 .sort-ctl .sort-btn[aria-pressed="true"] {
@@ -1475,9 +1376,9 @@ footer .wrap {
   align-items: center !important;
   justify-content: center !important;
   background: #FFFFFF !important;
-  border: 1px solid #CBD5E1 !important;
-  color: #1E293B !important;
-  font-size: 11.5px !important;
+  border: 1px solid #D1D5DB !important;
+  color: #374151 !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
   padding: 5px 12px !important;
   border-radius: 999px !important;
@@ -1489,107 +1390,150 @@ footer .wrap {
   border-color: #E11D48 !important;
   color: #FFFFFF !important;
 }
-.toolbar {
-  padding-top: 6px !important;
-  padding-bottom: 6px !important;
-  margin-bottom: 10px !important;
-}
 
-/* === v3.8.5: Unified 12px radius on boxed controls (search/fx/filter/region/cat/cards), pills ONLY on sort/edit/count === */
-.search-box,
-.search-input,
-#searchInput,
-.fx-btn,
-#fxBtn,
-.filter-btn,
-#filterBtn,
-.region-chip,
-.cat-chip,
-.opt-chip,
-.place-card {
+/* Row 2: Full-width light banner for '12/28 출처 보기 →' (like conbini-list!) */
+.result-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+.results-meta[style*="hidden"] {
+  display: none !important;
+}
+.result-bar-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 1 1 auto !important;
+}
+.sources-inline, #sourcesBtn {
+  width: 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  background: #F4F7FF !important;
+  border: 1px solid #DBE4FF !important;
+  color: #374151 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  padding: 9px 12px !important;
   border-radius: 12px !important;
+  box-shadow: none !important;
 }
-.sort-ctl,
-#sortCtl,
-.sort-ctl .sort-btn,
-.edit-btn,
-#editToggle {
-  border-radius: 999px !important;
+.sources-inline .notice-tag {
+  background: #2563EB !important;
+  color: #FFFFFF !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  padding: 2px 7px !important;
+  border-radius: 6px !important;
 }
 
-/* === v3.8.6: Match exact height, padding, and font size between region chips & category chips === */
+/* Clean sticky white toolbar */
+.toolbar {
+  position: sticky !important;
+  top: var(--header-h, 0px) !important;
+  z-index: 25 !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  border-bottom: 1px solid #F3F4F6 !important;
+  margin: 0 -16px 10px !important;
+  padding: 6px 16px 8px !important;
+  box-sizing: border-box !important;
+}
+
+/* Search + FX + Filter: pure white 12px hairline rounded squares */
+.search-box, #searchInput, .fx-btn, #fxBtn, .filter-btn, #filterBtn {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 12px !important;
+  color: #111827 !important;
+  box-shadow: none !important;
+}
+.fx-btn, #fxBtn {
+  background: #F9FAFB !important;
+  font-weight: 700 !important;
+  color: #1E3A8A !important;
+}
+
+/* Region & Category chips: IDENTICAL 34px height, 10px radius, light crisp blue outline active (NO heavy black/purple blobs!) */
 .region-chip,
 .cat-bar .opt-chip {
   height: 34px !important;
   padding: 0 12px !important;
   font-size: 12.5px !important;
+  font-weight: 600 !important;
   line-height: 1 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 4px !important;
   border-radius: 10px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  color: #374151 !important;
+  box-shadow: none !important;
   box-sizing: border-box !important;
 }
-
-/* === v3.8.8: Collapse blank empty row -> single razor-sharp line: [sort][edit]  <-->  [12/28 출처 →] === */
-.result-bar--compact {
-  display: flex !important;
-  flex-direction: row-reverse !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  flex-wrap: nowrap !important;
-  gap: 8px !important;
-  padding: 6px 0 6px !important;
-}
-.result-row {
-  width: auto !important;
-  flex: none !important;
-  gap: 6px !important;
-}
-.results-meta[style*="hidden"] {
-  display: none !important;
-}
-.sort-row {
-  width: auto !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  flex-wrap: nowrap !important;
-}
-.sort-ctl .sort-btn.is-active,
-.sort-ctl .sort-btn[aria-pressed="true"] {
-  background: #111827 !important;
-  color: #FFFFFF !important;
+.region-chip.is-active,
+.region-chip[aria-pressed="true"],
+.cat-bar .opt-chip.is-active,
+.cat-bar .opt-chip[aria-pressed="true"] {
+  background: #EFF6FF !important;
+  border: 1.5px solid #2563EB !important;
+  color: #1D4ED8 !important;
   font-weight: 700 !important;
+  box-shadow: none !important;
 }
 
-/* === v3.8.9: Lock EXACT same 480px~560px crisp mobile-width column on BOTH mobile & desktop! === */
-html, body {
-  background: #ECEFF4;
-}
-.app-header,
-.explorer,
-main#explorer,
-.site-footer,
-footer {
-  max-width: 560px !important;
-  width: 100% !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-  box-sizing: border-box !important;
-}
-.card-grid,
-.grid,
-.place-grid,
-.sections .card-grid {
+/* Crisp 2-col photo cards on pure white */
+.card-grid, .grid, .place-grid, .sections .card-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 12px !important;
 }
-@media (min-width: 561px) {
-  .scroll-top-fab {
-    right: max(16px, calc(50% - 280px + 14px)) !important;
-  }
-  .wish-fab {
-    right: max(16px, calc(50% - 280px + 14px)) !important;
-  }
+.place-card {
+  background: #FFFFFF !important;
+  border: 1px solid #EAECEF !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+  overflow: hidden !important;
+}
+.place-card .card-media {
+  border-radius: 14px 14px 0 0 !important;
+}
+
+/* Light, airy floating white Wish FAB + Scroll-top circle (NO heavy dark purple blob!) */
+.wish-fab {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid #E5E7EB !important;
+  color: #E11D48 !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12) !important;
+  right: max(16px, calc(50% - 280px + 14px)) !important;
+}
+.wish-fab .wish-fab-count,
+.wish-fab-badge {
+  background: #111827 !important;
+  color: #FFFFFF !important;
+}
+.scroll-top-fab {
+  position: fixed !important;
+  right: max(16px, calc(50% - 280px + 14px)) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) !important;
+  z-index: 39 !important;
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50% !important;
+  border: 1px solid #E5E7EB !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: #374151 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1) !important;
+}
+.scroll-top-fab[hidden] {
+  display: none !important;
 }
