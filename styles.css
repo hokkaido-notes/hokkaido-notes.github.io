@@ -838,3 +838,21 @@ body.editing .hide-btn { display: flex; }
   cursor: pointer;
 }
 .req-pill:active { transform: scale(0.96); }
+
+.rf-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #d7e1ec;
+  background: #ffffff;
+  color: #254e85;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 50%;
+  text-decoration: none;
+  cursor: pointer;
+  line-height: 1;
+}
+.rf-pill:active { transform: scale(0.94); }
