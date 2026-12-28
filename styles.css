@@ -1830,3 +1830,35 @@ footer #sourcesBtn {
   border-radius: 10px !important;
   box-shadow: none !important;
 }
+
+/* === v4.7: Full-screen side-by-side polish (zero clipped chips, no empty gap, no card overlap!) === */
+/* 1. Wrap region & category chips cleanly on desktop so ZERO chips are sliced mid-word! */
+@media (min-width: 520px) {
+  .region-bar,
+  .cat-bar {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    gap: 6px !important;
+  }
+}
+
+/* 2. Close awkward empty canyon between sort pills & edit button */
+.result-bar--compact .sort-row {
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+.result-bar--compact {
+  padding: 6px 0 4px !important;
+}
+
+/* 3. Keep desktop 🤍 FAB comfortably outside cards so it never hides a card's '+' button */
+@media (min-width: 720px) {
+  .wish-fab {
+    right: max(18px, calc(50% - 280px - 68px)) !important;
+  }
+  .scroll-top-fab {
+    right: max(18px, calc(50% - 280px - 62px)) !important;
+  }
+}
