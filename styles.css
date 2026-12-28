@@ -1537,3 +1537,16 @@ footer {
 .scroll-top-fab[hidden] {
   display: none !important;
 }
+
+/* === v4.0.1: Ensure .card matches .place-card crisp hairline on pure white & clean dark outline ♡ === */
+.card {
+  background: #FFFFFF !important;
+  border: 1px solid #EAECEF !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+  overflow: hidden !important;
+}
+.wish-fab-emoji {
+  color: #111827 !important;
+  font-weight: 400 !important;
+}
