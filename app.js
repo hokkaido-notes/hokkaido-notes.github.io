@@ -1,540 +1,479 @@
 (function () {
-  "use strict";
-
-  var RATE = 8.2492;
-  var DATA = Array.isArray(window.HOKKAIDO_DATA) ? window.HOKKAIDO_DATA : [];
-  var REGION_ORDER = ["삿포로", "오타루", "하코다테", "비에이·후라노", "아사히카와", "노보리벳쓰·도야", "동부·도토"];
-  var CAT_EMOJI = { "관광지": "🗺️", "맛집": "🍜", "카페": "☕", "축제·행사": "🎉", "기념품": "🎁", "공연·문화": "🎭", "투어": "🚌" };
-  var SEASON_LABEL = { spring: "봄", summer: "여름", autumn: "가을", winter: "겨울", all: "사계절" };
-
-  var KEY_WISH = "hk-preview-wish-v1";
-  var KEY_VISIT = "hk-preview-visit-v1";
-  var KEY_HIDE = "hk-preview-hide-v1";
-
-  function loadSet(k) {
-    try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); }
-    catch (_) { return new Set(); }
-  }
-  function saveSet(k, s) {
-    try { localStorage.setItem(k, JSON.stringify(Array.from(s))); } catch (_) {}
-  }
-
-  var MAIN_CATS = {
-    sight: ["관광지", "공연·문화"],
-    food: ["맛집", "카페"],
-    event: ["축제·행사", "투어"],
-    souvenir: ["기념품"]
-  };
-  var RES_LABEL = {
-    required: "예약 필수",
-    recommended: "예약 권장",
-    walkin: "현장 대기",
-    check: "예약 확인 필요"
-  };
+  var items = Array.isArray(window.HOKKAIDO_ITEMS) ? window.HOKKAIDO_ITEMS.slice() : [];
+  var WISH_KEY = "hokkaido-travel-wishlist-v1";
+  var VISIT_KEY = "hokkaido-travel-visited-v1";
+  var REQ_URL = "https://script.google.com/macros/s/AKfycby1n0Kd-fCG6shz0ve7I0bEFdDonXad0Eepo_HOGfnqNuoTJKhKFZ3Mq9DWjuVbYU_X/exec";
+  var RATE = 9.0; // fallback JPY->KRW (live fetched below)
 
   var state = {
-    main: "sight",    // sight | food | event | souvenir
-    sub: "all",       // all | must | rising | recent
-    region: "all",
-    season: "all",
     cat: "all",
-    sort: "rec",      // rec | region | date
-    query: "",
-    editing: false,
-    wishTab: "wish",
-    wish: loadSet(KEY_WISH),
-    visit: loadSet(KEY_VISIT),
-    hidden: loadSet(KEY_HIDE)
+    sub: "all",
+    region: "all",
+    sort: "rec",
+    q: "",
+    subCat: "all",
+    season: "all",
+    resOnly: false,
+    hideVisited: false,
+    listTab: "wish",
+    reqType: "추가"
   };
 
-  function inMainTab(item, main) {
-    var list = MAIN_CATS[main] || [];
-    return list.indexOf(item.category) !== -1;
+  function loadSet(key) {
+    try {
+      var raw = localStorage.getItem(key);
+      var arr = raw ? JSON.parse(raw) : [];
+      var map = {};
+      if (Array.isArray(arr)) arr.forEach(function (id) { map[id] = true; });
+      return map;
+    } catch (e) { return {}; }
+  }
+  function saveSet(key, map) {
+    try {
+      var arr = Object.keys(map).filter(function (k) { return map[k]; });
+      localStorage.setItem(key, JSON.stringify(arr));
+    } catch (e) {}
   }
 
-  function inSubTab(item, sub) {
-    if (sub === "must") return !!item.mustSee;
-    if (sub === "rising") return !!item.hotPick;
-    if (sub === "recent") return item.addedOn === "2026-12-28";
-    return true;
-  }
+  var wished = loadSet(WISH_KEY);
+  var visited = loadSet(VISIT_KEY);
 
-  function fmtYen(v) {
-    if (v == null) return "";
-    if (Array.isArray(v)) {
-      var a = v[0], b = v[1];
-      if (!a && !b) return "무료";
-      return "¥" + a.toLocaleString() + "~" + b.toLocaleString();
-    }
-    if (v === 0) return "무료";
-    return "¥" + v.toLocaleString();
-  }
-  function fmtWon(v) {
-    if (v == null) return "";
-    if (Array.isArray(v)) {
-      if (!v[0] && !v[1]) return "";
-      return "약 " + Math.round(v[0] * RATE).toLocaleString() + "~" + Math.round(v[1] * RATE).toLocaleString() + "원";
-    }
-    if (v === 0) return "";
-    return "약 " + Math.round(v * RATE).toLocaleString() + "원";
-  }
-
-  function metaLine(item) {
-    return item.region + " · " + item.category;
-  }
-
-  function badgesHtml(item) {
-    var out = "";
-    var res = item.reservation || item.reservationStatus;
-    if (item.tier === "seasonal" && Array.isArray(item.seasons)) {
-      item.seasons.forEach(function (s) {
-        if (s && s !== "all" && SEASON_LABEL[s]) {
-          out += '<span class="cbadge ' + esc(s) + '">' + esc(SEASON_LABEL[s]) + '</span>';
-        }
-      });
-    }
-    if (item.hotPick) {
-      out += '<span class="cbadge sns">SNS 추천</span>';
-    }
-    if (res === "required") {
-      out += '<span class="cbadge res">예약 필수</span>';
-    }
-    return out ? '<div class="card-badges">' + out + '</div>' : "";
-  }
+  var REGION_ORDER = ["삿포로", "오타루", "하코다테", "비에이·후라노", "아사히카와", "노보리벳쓰·도야", "동부·도토"];
+  var CAT_MAP = {
+    "관광지": "sight", "공연·문화": "sight",
+    "맛집": "food", "카페": "food",
+    "축제·행사": "fest", "투어": "fest",
+    "기념품": "gift"
+  };
+  var SEASON_LABELS = { spring: "봄", summer: "여름", autumn: "가을", winter: "겨울", all: "사계절" };
 
   function esc(s) {
-    return String(s || "").replace(/[&<>"']/g, function (c) {
-      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(showToast._tm);
+    showToast._tm = setTimeout(function () { t.hidden = true; }, 2400);
+  }
+
+  function getBadges(it) {
+    var arr = [];
+    var sList = (it.seasons || []).filter(function (x) { return x && x !== "all"; });
+    if (sList.length === 1) {
+      arr.push({ label: SEASON_LABELS[sList[0]] || sList[0], kind: "season" });
+    } else if (it.recommendedSeason && SEASON_LABELS[it.recommendedSeason] && it.recommendedSeason !== "all") {
+      arr.push({ label: SEASON_LABELS[it.recommendedSeason], kind: "season" });
+    }
+    if (it.mustSee) arr.push({ label: "필수 명소", kind: "must" });
+    if (it.hotPick) arr.push({ label: "SNS 추천", kind: "sns" });
+    if (it.reservationStatus === "required" || String(it.reservation || "").indexOf("필수") >= 0) {
+      arr.push({ label: "예약 필수", kind: "res" });
+    }
+    return arr.slice(0, 3);
+  }
+
+  function badgeHtml(it) {
+    var b = getBadges(it);
+    if (!b.length) return "";
+    return '<div class="b-row">' + b.map(function (x) {
+      return '<span class="tag tag-' + x.kind + '">' + esc(x.label) + '</span>';
+    }).join("") + '</div>';
+  }
+
+  function cardPrice(it) {
+    if (it.priceJpy && it.priceJpy > 0) return "¥" + Number(it.priceJpy).toLocaleString("ko-KR");
+    var lbl = String(it.priceLabel || "").trim();
+    if (!lbl || lbl === "무료" || lbl === "무료 입장" || lbl === "무료 관람") return "";
+    return lbl.length <= 16 ? lbl : "";
+  }
+
+  function detailPrice(it) {
+    if (it.priceJpy && it.priceJpy > 0) {
+      var krw = Math.round(it.priceJpy * RATE / 100) * 100;
+      return "¥" + Number(it.priceJpy).toLocaleString("ko-KR") + " (약 " + krw.toLocaleString("ko-KR") + "원)";
+    }
+    return it.priceLabel || "무료";
+  }
+
+  function hasActiveDrawerFilters() {
+    return state.subCat !== "all" || state.season !== "all" || state.resOnly || state.hideVisited;
+  }
+
+  function updateIndicators() {
+    var wCnt = Object.keys(wished).filter(function (k) { return wished[k]; }).length;
+    var el = document.getElementById("fabCnt");
+    el.textContent = String(wCnt);
+    el.hidden = wCnt === 0;
+    document.getElementById("filterDot").hidden = !hasActiveDrawerFilters();
+    document.getElementById("searchClear").hidden = !state.q;
+  }
+
+  function renderRegChips() {
+    var present = {};
+    items.forEach(function (it) { present[it.region] = true; });
+    var regs = REGION_ORDER.filter(function (r) { return present[r]; });
+    var box = document.getElementById("regChips");
+    box.innerHTML = ['<button type="button" class="r-chip' + (state.region === "all" ? " active" : "") + '" data-reg="all">전 지역</button>']
+      .concat(regs.map(function (r) {
+        return '<button type="button" class="r-chip' + (state.region === r ? " active" : "") + '" data-reg="' + esc(r) + '">' + esc(r) + '</button>';
+      })).join("");
+    box.querySelectorAll("[data-reg]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.region = b.getAttribute("data-reg");
+        renderRegChips();
+        render();
+      });
     });
   }
 
-  function filteredItems(skipRegion) {
-    var q = state.query.trim().toLowerCase();
-    return DATA.filter(function (it) {
-      if (!state.editing && state.hidden.has(it.id)) return false;
-      if (state.hidden.has(it.id)) return false;
-      if (!inMainTab(it, state.main)) return false;
-      if (!inSubTab(it, state.sub)) return false;
-      if (!skipRegion && state.region !== "all" && it.region !== state.region) return false;
+  function filterItems() {
+    var q = state.q.trim().toLowerCase();
+    return items.filter(function (it) {
+      if (state.cat !== "all" && CAT_MAP[it.category] !== state.cat) return false;
+      if (state.sub === "must" && !it.mustSee) return false;
+      if (state.sub === "sns" && !it.hotPick) return false;
+      if (state.sub === "new" && it.addedOn !== "2026-12-28") return false;
+      if (state.region !== "all" && it.region !== state.region) return false;
+      if (state.subCat !== "all" && it.category !== state.subCat) return false;
       if (state.season !== "all") {
         var ss = it.seasons || [];
-        if (ss.indexOf("all") === -1 && ss.indexOf(state.season) === -1) return false;
+        if (state.season === "all" ? false : (ss.indexOf(state.season) < 0 && ss.indexOf("all") < 0)) return false;
       }
-      if (state.cat !== "all" && it.category !== state.cat) return false;
+      if (state.resOnly && !(it.reservationStatus === "required" || String(it.reservation || "").indexOf("필수") >= 0)) return false;
+      if (state.hideVisited && visited[it.id]) return false;
       if (q) {
-        var hay = [it.name, it.nameOriginal, it.region, it.category, it.summary, (it.tags || []).join(" ")].join(" ").toLowerCase();
-        if (hay.indexOf(q) === -1) return false;
+        var hay = (it.name + " " + (it.nameOriginal || "") + " " + it.region + " " + it.category + " " + (it.summary || "") + " " + (it.tags || []).join(" ")).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
       }
       return true;
     });
   }
 
-  function renderSubCatChips() {
-    var cats = MAIN_CATS[state.main] || [];
-    var grp = document.getElementById("catFilterGroup");
-    if (cats.length <= 1) {
-      grp.hidden = true;
-      return;
-    }
-    grp.hidden = false;
-    var box = document.getElementById("catChips");
-    var html = '<button type="button" class="fp-chip' + (state.cat === "all" ? " active" : "") + '" data-cat="all">전체</button>';
-    cats.forEach(function (c) {
-      html += '<button type="button" class="fp-chip' + (state.cat === c ? " active" : "") + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
-    });
-    box.innerHTML = html;
-  }
-
-  function updateSubCounts() {
-    var base = DATA.filter(function (it) { return !state.hidden.has(it.id) && inMainTab(it, state.main); });
-    document.getElementById("cntAll").textContent = base.length;
-    document.getElementById("cntMust").textContent = base.filter(function (it) { return !!it.mustSee; }).length;
-    document.getElementById("cntRising").textContent = base.filter(function (it) { return !!it.hotPick; }).length;
-    document.getElementById("cntRecent").textContent = base.filter(function (it) { return it.addedOn === "2026-12-28"; }).length;
-    document.getElementById("totalBadge").textContent = base.length + "곳";
-    renderSubCatChips();
-  }
-
-  function renderRegionTabs() {
-    var box = document.getElementById("regionTabs");
-    var html = '<button type="button" class="rtab' + (state.region === "all" ? " active" : "") + '" data-region="all">전체</button>';
-    var base = filteredItems(true);
-    REGION_ORDER.forEach(function (r) {
-      var n = base.filter(function (it) { return it.region === r; }).length;
-      if (n === 0 && state.region !== r) return;
-      html += '<button type="button" class="rtab' + (state.region === r ? " active" : "") + '" data-region="' + esc(r) + '">' + esc(r) + '</button>';
-    });
-    box.innerHTML = html;
-  }
-
-  function renderFilterBadge() {
-    var cnt = 0;
-    if (state.season !== "all") cnt++;
-    if (state.cat !== "all") cnt++;
-    var el = document.getElementById("filterCount");
-    el.hidden = cnt === 0;
-    el.textContent = cnt;
-  }
-
-  function cardHtml(it) {
-    var yen = fmtYen(it.priceJpy);
-    var won = fmtWon(it.priceJpy);
-    var isW = state.wish.has(it.id);
-    var isV = state.visit.has(it.id);
-    var imgHtml = it.image
-      ? '<img src="' + esc(it.image) + '" alt="' + esc(it.name) + '" loading="lazy" />'
-      : '<span class="thumb-ph">' + (CAT_EMOJI[it.category] || "📍") + '</span>';
-
-    var priceBlock = yen && yen !== "무료"
-      ? '<div class="price">' + esc(yen) + (won ? '<span class="won">' + esc(won) + '</span>' : "") + '</div>'
-      : '<div class="price"></div>';
-
-    return (
-      '<article class="card' + (isV ? " is-visited" : "") + '" data-id="' + esc(it.id) + '">' +
-        '<div class="thumb">' +
-          imgHtml +
-          badgesHtml(it) +
-          '<button type="button" class="visit-btn' + (isV ? " on" : "") + '" data-act="visit" data-id="' + esc(it.id) + '" aria-label="다녀왔어요">✓</button>' +
-          '<button type="button" class="hide-btn" data-act="hide" data-id="' + esc(it.id) + '" aria-label="숨기기">✕</button>' +
-        '</div>' +
-        '<div class="card-name">' + esc(it.name) + '</div>' +
-        '<div class="card-meta">' + esc(metaLine(it)) + '</div>' +
-        '<div class="card-bottom">' +
-          priceBlock +
-          '<button type="button" class="add-circle' + (isW ? " on" : "") + '" data-act="wish" data-id="' + esc(it.id) + '" aria-label="찜">' + (isW ? "✓" : "+") + '</button>' +
-        '</div>' +
-      '</article>'
-    );
-  }
-
   function render() {
-    updateSubCounts();
-    renderFilterBadge();
-    renderRegionTabs();
-    document.getElementById("wishCount").textContent = state.wish.size;
-    document.body.classList.toggle("editing", state.editing);
+    var list = filterItems();
+    var root = document.getElementById("viewRoot");
+    updateIndicators();
 
-    var items = filteredItems(false);
-    var root = document.getElementById("content");
-    if (!items.length) {
-      root.innerHTML = '<div class="empty-state">조건에 맞는 항목이 없어요.</div>';
-      return;
-    }
-
-    var list = items.slice();
-    if (state.sort === "region") {
-      list.sort(function (a, b) {
-        var ia = REGION_ORDER.indexOf(a.region);
-        var ib = REGION_ORDER.indexOf(b.region);
-        if (ia === -1) ia = 99;
-        if (ib === -1) ib = 99;
-        if (ia !== ib) return ia - ib;
-        return a.name.localeCompare(b.name, "ko");
-      });
-    } else if (state.sort === "date") {
-      var parseDateKey = function (it) {
-        var p = String(it.period || "");
-        var m = p.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
-        if (m) return Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]);
-        m = p.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
-        if (m) return 2027 * 10000 + Number(m[1]) * 100 + Number(m[2]);
-        m = p.match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
-        if (m) return 2027 * 10000 + Number(m[1]) * 100 + Number(m[2]);
-        m = p.match(/(\d{1,2})\s*월/);
-        if (m) return 2027 * 10000 + Number(m[1]) * 100 + 99;
-        return 99999999;
-      };
-      list.sort(function (a, b) {
-        var ka = parseDateKey(a), kb = parseDateKey(b);
-        if (ka !== kb) return ka - kb;
-        return a.name.localeCompare(b.name, "ko");
-      });
-    }
-    root.innerHTML = '<div class="grid3">' + list.map(cardHtml).join("") + '</div>';
-  }
-
-  function closeSheets() {
-    document.getElementById("backdrop").hidden = true;
-    document.getElementById("detailSheet").hidden = true;
-    document.getElementById("wishSheet").hidden = true;
-    document.getElementById("sourceSheet").hidden = true;
-  }
-
-  function openDetail(id) {
-    var it = DATA.find(function (x) { return x.id === id; });
-    if (!it) return;
-    var isW = state.wish.has(id);
-    var isV = state.visit.has(id);
-    var yen = fmtYen(it.priceJpy);
-    var won = fmtWon(it.priceJpy);
-
-    var body = "";
-    if (it.image) body += '<img class="d-img" src="' + esc(it.image) + '" alt="' + esc(it.name) + '" />';
-    body += '<div class="d-kicker">' + esc(it.region) + ' · ' + esc(metaLine(it)) + '</div>';
-    body += '<h2 class="d-title">' + esc(it.name) + '</h2>';
-    if (it.nameOriginal) body += '<div class="d-sub">' + esc(it.nameOriginal) + '</div>';
-    if (yen) body += '<div class="d-block"><div class="d-label">가격 참고</div><p class="d-text"><strong>' + esc(yen) + '</strong>' + (won ? ' (' + esc(won) + ')' : '') + (it.priceLabel ? '<br>' + esc(it.priceLabel) : '') + '</p></div>';
-    if (it.summary) body += '<div class="d-block"><div class="d-label">한눈에 보기</div><p class="d-text">' + esc(it.summary) + '</p></div>';
-    var res = it.reservation || it.reservationStatus;
-    if (res && RES_LABEL[res]) {
-      body += '<div class="d-block"><div class="d-label">예약 안내</div><p class="d-text"><strong>' + esc(RES_LABEL[res]) + '</strong>' + (it.reservationNote ? '<br>' + esc(it.reservationNote) : '') + '</p></div>';
-    } else if (it.reservationNote) {
-      body += '<div class="d-block"><div class="d-label">예약 안내</div><p class="d-text">' + esc(it.reservationNote) + '</p></div>';
-    }
-    if (it.period) body += '<div class="d-block"><div class="d-label">운영 · 기간</div><p class="d-text">' + esc(it.period) + '</p></div>';
-    if (it.accessNote) body += '<div class="d-block"><div class="d-label">가는 법</div><p class="d-text">' + esc(it.accessNote) + '</p></div>';
-    if (it.localTip || it.tips) body += '<div class="d-block"><div class="d-label">현지 팁</div><p class="d-text">' + esc(it.localTip || it.tips) + '</p></div>';
-    body += '<div class="d-actions">';
-    body += '<button type="button" class="d-btn' + (isV ? " primary" : "") + '" id="dVisitBtn">' + (isV ? "✓ 다녀왔어요" : "다녀왔어요 체크") + '</button>';
-    body += '<button type="button" class="d-btn' + (isW ? "" : " primary") + '" id="dWishBtn">' + (isW ? "찜 해제" : "🤍 찜하기") + '</button>';
-    body += '</div>';
-
-    document.getElementById("detailBody").innerHTML = body;
-    document.getElementById("backdrop").hidden = false;
-    document.getElementById("detailSheet").hidden = false;
-
-    document.getElementById("dWishBtn").onclick = function () {
-      if (state.wish.has(id)) state.wish.delete(id); else state.wish.add(id);
-      saveSet(KEY_WISH, state.wish);
-      openDetail(id);
-      render();
-    };
-    document.getElementById("dVisitBtn").onclick = function () {
-      if (state.visit.has(id)) state.visit.delete(id); else state.visit.add(id);
-      saveSet(KEY_VISIT, state.visit);
-      openDetail(id);
-      render();
-    };
-  }
-
-  function openWish() {
-    var list = DATA.filter(function (it) {
-      return state.wishTab === "wish" ? state.wish.has(it.id) : state.visit.has(it.id);
-    });
-    var html = (
-      '<h2 class="d-title" style="margin-bottom:10px;">내 목록</h2>' +
-      '<div class="w-tabs">' +
-        '<button type="button" class="w-tab' + (state.wishTab === "wish" ? " active" : "") + '" data-wt="wish">🤍 찜한 곳 (' + state.wish.size + ')</button>' +
-        '<button type="button" class="w-tab' + (state.wishTab === "visit" ? " active" : "") + '" data-wt="visit">✓ 다녀온 곳 (' + state.visit.size + ')</button>' +
-      '</div>'
-    );
     if (!list.length) {
-      html += '<div class="empty-state">' + (state.wishTab === "wish" ? "아직 찜한 곳이 없어요." : "아직 체크한 곳이 없어요.") + '</div>';
-    } else {
-      html += list.map(function (it) {
-        return (
-          '<div class="w-item">' +
-            (it.image ? '<img class="w-thumb" src="' + esc(it.image) + '" alt="" />' : '<div class="w-thumb"></div>') +
-            '<div class="w-info"><div class="w-name">' + esc(it.name) + '</div><div class="w-meta">' + esc(it.region) + ' · ' + esc(it.category) + '</div></div>' +
-          '</div>'
-        );
-      }).join("");
+      root.innerHTML = '<div class="empty-note">조건에 맞는 장소가 없어요.<br>검색어나 필터를 조금 풀어 보세요.</div>';
+      return;
     }
-    var box = document.getElementById("wishBody");
-    box.innerHTML = html;
-    box.querySelectorAll("[data-wt]").forEach(function (b) {
-      b.onclick = function () { state.wishTab = b.dataset.wt; openWish(); };
+
+    if (state.sort === "date") {
+      list.sort(function (a, b) {
+        return String(b.addedOn || "").localeCompare(String(a.addedOn || ""));
+      });
+    } else if (state.sort === "rec") {
+      list.sort(function (a, b) {
+        var sa = (a.mustSee ? 2 : 0) + (a.hotPick ? 1 : 0);
+        var sb = (b.mustSee ? 2 : 0) + (b.hotPick ? 1 : 0);
+        return sb - sa;
+      });
+    }
+
+    // Region Swipe Rails ONLY when 지역순 + 전 지역 + no search text
+    if (state.sort === "region" && state.region === "all" && !state.q.trim()) {
+      var groups = {};
+      list.forEach(function (it) {
+        if (!groups[it.region]) groups[it.region] = [];
+        groups[it.region].push(it);
+      });
+      var regs = REGION_ORDER.filter(function (r) { return groups[r] && groups[r].length; });
+      root.innerHTML = regs.map(function (reg) {
+        var arr = groups[reg];
+        return '<section class="rail-sec">' +
+          '<div class="rail-head"><h2 class="rail-title">' + esc(reg) + '</h2><span class="rail-cnt">' + arr.length + '곳</span></div>' +
+          '<div class="rail-row">' + arr.map(function (it) {
+            var p = cardPrice(it);
+            var wOn = wished[it.id] ? " on" : "";
+            var vCls = visited[it.id] ? " is-visited" : "";
+            return '<article class="rail-card' + vCls + '" data-id="' + esc(it.id) + '">' +
+              '<div class="rail-img"><img src="' + esc(it.image) + '" alt="' + esc(it.name) + '" loading="lazy" /></div>' +
+              '<div class="rail-info">' + badgeHtml(it) +
+                '<h3 class="rail-name">' + esc(it.name) + '</h3>' +
+                '<div class="rail-foot">' +
+                  '<span class="rail-meta">' + esc(it.category) + (p ? ' · ' + esc(p) : '') + (visited[it.id] ? ' · 다녀옴' : '') + '</span>' +
+                  '<button type="button" class="wish-btn' + wOn + '" data-wish="' + esc(it.id) + '" aria-label="찜하기">' + (wished[it.id] ? '✓' : '+') + '</button>' +
+                '</div></div></article>';
+          }).join("") + '</div></section>';
+      }).join("");
+    } else {
+      root.innerHTML = '<section class="split-list">' + list.map(function (it) {
+        var p = cardPrice(it);
+        var wOn = wished[it.id] ? " on" : "";
+        var vCls = visited[it.id] ? " is-visited" : "";
+        return '<article class="split-card' + vCls + '" data-id="' + esc(it.id) + '">' +
+          '<div class="split-img"><img src="' + esc(it.image) + '" alt="' + esc(it.name) + '" loading="lazy" /></div>' +
+          '<div class="split-body">' +
+            badgeHtml(it) +
+            '<h3 class="split-name">' + esc(it.name) + '</h3>' +
+            '<p class="split-meta"><span>' + esc(it.region) + ' · ' + esc(it.category) + '</span>' + (visited[it.id] ? '<span class="v-dot">· 다녀옴</span>' : '') + '</p>' +
+            '<p class="split-desc">' + esc(it.summary || "") + '</p>' +
+            '<div class="split-foot">' +
+              '<span class="split-price">' + esc(p) + '</span>' +
+              '<button type="button" class="wish-btn' + wOn + '" data-wish="' + esc(it.id) + '" aria-label="찜하기">' + (wished[it.id] ? '✓' : '+') + '</button>' +
+            '</div></div></article>';
+      }).join("") + '</section>';
+    }
+
+    root.querySelectorAll("[data-id]").forEach(function (card) {
+      card.addEventListener("click", function () {
+        var id = card.getAttribute("data-id");
+        var it = items.find(function (x) { return x.id === id; });
+        if (it) openDetail(it);
+      });
     });
-    document.getElementById("backdrop").hidden = false;
-    document.getElementById("wishSheet").hidden = false;
+    root.querySelectorAll("[data-wish]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var id = btn.getAttribute("data-wish");
+        if (wished[id]) delete wished[id]; else wished[id] = true;
+        saveSet(WISH_KEY, wished);
+        render();
+      });
+    });
   }
 
-  // Events
-  document.getElementById("mainTabs").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-main]");
-    if (!b) return;
-    state.main = b.dataset.main;
-    state.sub = "all";
-    state.region = "all";
-    state.cat = "all";
-    document.querySelectorAll("#mainTabs .main-tab").forEach(function (x) { x.classList.toggle("active", x === b); });
-    document.querySelectorAll("#subTabs .sub-tab").forEach(function (x) { x.classList.toggle("active", x.dataset.sub === "all"); });
-    document.querySelectorAll("#catChips .fp-chip").forEach(function (x) { x.classList.toggle("active", x.dataset.cat === "all"); });
-    render();
-  });
+  function closeAllSheets() {
+    document.getElementById("backdrop").hidden = true;
+    document.querySelectorAll(".sheet").forEach(function (s) { s.hidden = true; });
+  }
+  function openSheet(id) {
+    closeAllSheets();
+    document.getElementById("backdrop").hidden = false;
+    document.getElementById(id).hidden = false;
+  }
 
-  document.getElementById("subTabs").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-sub]");
-    if (!b) return;
-    state.sub = b.dataset.sub;
-    document.querySelectorAll("#subTabs .sub-tab").forEach(function (x) { x.classList.toggle("active", x === b); });
-    render();
-  });
+  function openDetail(it) {
+    var facts = "";
+    if (it.period) facts += '<div class="sh-fact"><b>운영·시기</b><br>' + esc(it.period) + '</div>';
+    if (it.bestTime) facts += '<div class="sh-fact"><b>추천 시간대</b><br>' + esc(it.bestTime) + '</div>';
+    if (it.reservationNote || it.reservation) facts += '<div class="sh-fact"><b>예약 안내</b><br>' + esc(it.reservationNote || it.reservation) + '</div>';
+    if (it.payment) facts += '<div class="sh-fact"><b>결제</b><br>' + esc(it.payment) + '</div>';
+    if (it.transitNote || it.accessNote) facts += '<div class="sh-fact"><b>이동·결항 주의</b><br>' + esc(it.transitNote || it.accessNote) + '</div>';
+    if (it.tips || it.localTip) facts += '<div class="sh-fact"><b>알아두면 좋은 팁</b><br>' + esc(it.tips || it.localTip) + '</div>';
 
-  document.querySelectorAll("[data-sort]").forEach(function (b) {
+    var links = "";
+    if (it.mapUrl) links += '<a class="sh-link" href="' + esc(it.mapUrl) + '" target="_blank" rel="noopener">구글맵 보기</a>';
+    if (it.officialUrl || it.sourceUrl) links += '<a class="sh-link" href="' + esc(it.officialUrl || it.sourceUrl) + '" target="_blank" rel="noopener">공식 안내</a>';
+
+    var body = document.getElementById("detailBody");
+    body.innerHTML =
+      '<img class="sh-img" src="' + esc(it.image) + '" alt="' + esc(it.name) + '" />' +
+      badgeHtml(it) +
+      '<h2 class="sh-title">' + esc(it.name) + '</h2>' +
+      (it.nameOriginal ? '<p class="sh-orig">' + esc(it.nameOriginal) + '</p>' : '') +
+      '<p class="sh-price-line">' + esc(it.region) + ' · ' + esc(it.category) + ' · ' + esc(detailPrice(it)) + '</p>' +
+      '<p class="sh-desc">' + esc(it.details || it.summary || "") + '</p>' +
+      facts +
+      '<div class="sh-acts">' +
+        '<button type="button" class="sh-btn visit' + (visited[it.id] ? ' on' : '') + '" id="dtVisit">' + (visited[it.id] ? '✓ 다녀왔음' : '다녀왔음 표시') + '</button>' +
+        '<button type="button" class="sh-btn wish' + (wished[it.id] ? ' on' : '') + '" id="dtWish">' + (wished[it.id] ? '찜 완료 ✓' : '+ 찜하기') + '</button>' +
+      '</div>' +
+      (links ? '<div class="sh-links">' + links + '</div>' : '');
+
+    document.getElementById("dtVisit").addEventListener("click", function () {
+      if (visited[it.id]) delete visited[it.id]; else visited[it.id] = true;
+      saveSet(VISIT_KEY, visited);
+      render();
+      openDetail(it);
+      showToast(visited[it.id] ? "다녀온 곳에 기록했어요." : "다녀온 곳 표시를 해제했어요.");
+    });
+    document.getElementById("dtWish").addEventListener("click", function () {
+      if (wished[it.id]) delete wished[it.id]; else wished[it.id] = true;
+      saveSet(WISH_KEY, wished);
+      render();
+      openDetail(it);
+    });
+    openSheet("detailSheet");
+  }
+
+  function openFilterSheet() {
+    var cats = ["all", "관광지", "공연·문화", "맛집", "카페", "축제·행사", "투어", "기념품"];
+    var seasons = [["all", "전체"], ["spring", "봄"], ["summer", "여름"], ["autumn", "가을"], ["winter", "겨울"]];
+    var body = document.getElementById("filterBody");
+    body.innerHTML =
+      '<h2 class="sh-title">필터</h2>' +
+      '<div class="switch-row">' +
+        '<div><b>다녀온 곳 숨기기</b><span>이미 가 본 곳은 목록에서 잠시 감춰요</span></div>' +
+        '<button type="button" class="switch-btn' + (state.hideVisited ? ' on' : '') + '" id="swVisited" aria-pressed="' + state.hideVisited + '"></button>' +
+      '</div>' +
+      '<div class="fl-group"><span class="fl-label">세부 카테고리</span><div class="fl-chips">' +
+        cats.map(function (c) {
+          return '<button type="button" class="fl-chip' + (state.subCat === c ? ' active' : '') + '" data-sc="' + esc(c) + '">' + (c === "all" ? "전체" : esc(c)) + '</button>';
+        }).join("") + '</div></div>' +
+      '<div class="fl-group"><span class="fl-label">계절</span><div class="fl-chips">' +
+        seasons.map(function (pair) {
+          return '<button type="button" class="fl-chip' + (state.season === pair[0] ? ' active' : '') + '" data-se="' + pair[0] + '">' + pair[1] + '</button>';
+        }).join("") + '</div></div>' +
+      '<div class="fl-group"><span class="fl-label">예약</span><div class="fl-chips">' +
+        '<button type="button" class="fl-chip' + (state.resOnly ? ' active' : '') + '" id="flRes">예약 필수만</button>' +
+      '</div></div>' +
+      '<div class="fl-foot">' +
+        '<button type="button" class="ghost-btn" id="flReset">초기화</button>' +
+        '<button type="button" class="primary-btn" id="flApply">적용하기</button>' +
+      '</div>';
+
+    document.getElementById("swVisited").addEventListener("click", function () {
+      state.hideVisited = !state.hideVisited;
+      openFilterSheet();
+    });
+    body.querySelectorAll("[data-sc]").forEach(function (b) {
+      b.addEventListener("click", function () { state.subCat = b.getAttribute("data-sc"); openFilterSheet(); });
+    });
+    body.querySelectorAll("[data-se]").forEach(function (b) {
+      b.addEventListener("click", function () { state.season = b.getAttribute("data-se"); openFilterSheet(); });
+    });
+    document.getElementById("flRes").addEventListener("click", function () { state.resOnly = !state.resOnly; openFilterSheet(); });
+    document.getElementById("flReset").addEventListener("click", function () {
+      state.subCat = "all"; state.season = "all"; state.resOnly = false; state.hideVisited = false;
+      openFilterSheet();
+    });
+    document.getElementById("flApply").addEventListener("click", function () {
+      closeAllSheets();
+      render();
+    });
+    openSheet("filterSheet");
+  }
+
+  function openListSheet() {
+    var wList = items.filter(function (it) { return wished[it.id]; });
+    var vList = items.filter(function (it) { return visited[it.id]; });
+    var cur = state.listTab === "wish" ? wList : vList;
+    var body = document.getElementById("listBody");
+    body.innerHTML =
+      '<h2 class="sh-title">내 목록</h2>' +
+      '<div class="list-tabs">' +
+        '<button type="button" class="lt-btn' + (state.listTab === "wish" ? ' active' : '') + '" data-lt="wish">🤍 찜한 곳 (' + wList.length + ')</button>' +
+        '<button type="button" class="lt-btn' + (state.listTab === "visit" ? ' active' : '') + '" data-lt="visit">✅ 다녀온 곳 (' + vList.length + ')</button>' +
+      '</div>' +
+      (cur.length ? cur.map(function (it) {
+        return '<div class="mini-row" data-mid="' + esc(it.id) + '">' +
+          '<img src="' + esc(it.image) + '" alt="' + esc(it.name) + '" />' +
+          '<div class="mini-meta"><div class="mini-name">' + esc(it.name) + '</div><div class="mini-sub">' + esc(it.region) + ' · ' + esc(it.category) + '</div></div>' +
+          '<button type="button" class="mini-del" data-mdel="' + esc(it.id) + '" aria-label="제거">✕</button>' +
+        '</div>';
+      }).join("") : '<div class="empty-note">' + (state.listTab === "wish" ? '아직 찜한 곳이 없어요.<br>카드 오른쪽 + 버튼으로 담아 보세요.' : '아직 기록한 곳이 없어요.<br>상세 창에서 다녀왔음을 눌러 보세요.') + '</div>');
+
+    body.querySelectorAll("[data-lt]").forEach(function (b) {
+      b.addEventListener("click", function () { state.listTab = b.getAttribute("data-lt"); openListSheet(); });
+    });
+    body.querySelectorAll("[data-mid]").forEach(function (r) {
+      r.addEventListener("click", function () {
+        var it = items.find(function (x) { return x.id === r.getAttribute("data-mid"); });
+        if (it) openDetail(it);
+      });
+    });
+    body.querySelectorAll("[data-mdel]").forEach(function (d) {
+      d.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var id = d.getAttribute("data-mdel");
+        if (state.listTab === "wish") { delete wished[id]; saveSet(WISH_KEY, wished); }
+        else { delete visited[id]; saveSet(VISIT_KEY, visited); }
+        render();
+        openListSheet();
+      });
+    });
+    openSheet("listSheet");
+  }
+
+  // Event Wiring
+  document.getElementById("backdrop").addEventListener("click", closeAllSheets);
+  document.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", closeAllSheets); });
+
+  document.querySelectorAll(".cat-tab").forEach(function (t) {
+    t.addEventListener("click", function () {
+      state.cat = t.getAttribute("data-cat");
+      document.querySelectorAll(".cat-tab").forEach(function (x) { x.classList.toggle("active", x === t); });
+      render();
+    });
+  });
+  document.querySelectorAll(".sub-tab").forEach(function (t) {
+    t.addEventListener("click", function () {
+      state.sub = t.getAttribute("data-sub");
+      document.querySelectorAll(".sub-tab").forEach(function (x) { x.classList.toggle("active", x === t); });
+      render();
+    });
+  });
+  document.querySelectorAll(".s-pill").forEach(function (b) {
     b.addEventListener("click", function () {
-      state.sort = b.dataset.sort;
-      document.querySelectorAll("[data-sort]").forEach(function (x) { x.classList.toggle("active", x === b); });
+      state.sort = b.getAttribute("data-sort");
+      document.querySelectorAll(".s-pill").forEach(function (x) { x.classList.toggle("active", x === b); });
       render();
     });
   });
 
-  document.getElementById("editBtn").addEventListener("click", function () {
-    state.editing = !state.editing;
-    this.classList.toggle("edit-active", state.editing);
-    this.textContent = state.editing ? "완료" : "편집";
-    render();
+  var sInput = document.getElementById("searchInput");
+  sInput.addEventListener("input", function () { state.q = sInput.value || ""; render(); });
+  document.getElementById("searchClear").addEventListener("click", function () { state.q = ""; sInput.value = ""; render(); sInput.focus(); });
+
+  document.getElementById("filterBtn").addEventListener("click", openFilterSheet);
+  document.getElementById("wishFab").addEventListener("click", openListSheet);
+  document.getElementById("sourceBtn").addEventListener("click", function () { openSheet("sourceSheet"); });
+  document.getElementById("reqBtn").addEventListener("click", function () { openSheet("reqSheet"); });
+
+  document.querySelectorAll(".rq-pill").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.reqType = b.getAttribute("data-rtype");
+      document.querySelectorAll(".rq-pill").forEach(function (x) { x.classList.toggle("active", x === b); });
+    });
   });
-
-  document.getElementById("searchInput").addEventListener("input", function () {
-    state.query = this.value;
-    render();
-  });
-
-  document.getElementById("filterBtn").addEventListener("click", function () {
-    var p = document.getElementById("filterPanel");
-    var open = p.hidden;
-    p.hidden = !open;
-    this.classList.toggle("open", open);
-    this.setAttribute("aria-expanded", String(open));
-  });
-
-  document.getElementById("seasonChips").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-season]");
-    if (!b) return;
-    state.season = b.dataset.season;
-    document.querySelectorAll("#seasonChips .fp-chip").forEach(function (x) { x.classList.toggle("active", x === b); });
-    render();
-  });
-
-  document.getElementById("catChips").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-cat]");
-    if (!b) return;
-    state.cat = b.dataset.cat;
-    document.querySelectorAll("#catChips .fp-chip").forEach(function (x) { x.classList.toggle("active", x === b); });
-    render();
-  });
-
-  document.getElementById("regionTabs").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-region]");
-    if (!b) return;
-    state.region = b.dataset.region;
-    render();
-  });
-
-  document.getElementById("content").addEventListener("click", function (e) {
-    var act = e.target.closest("[data-act]");
-    if (act) {
-      e.stopPropagation();
-      var id = act.dataset.id;
-      if (act.dataset.act === "wish") {
-        if (state.wish.has(id)) state.wish.delete(id); else state.wish.add(id);
-        saveSet(KEY_WISH, state.wish);
-        render();
-      } else if (act.dataset.act === "visit") {
-        if (state.visit.has(id)) state.visit.delete(id); else state.visit.add(id);
-        saveSet(KEY_VISIT, state.visit);
-        render();
-      } else if (act.dataset.act === "hide") {
-        state.hidden.add(id);
-        saveSet(KEY_HIDE, state.hidden);
-        render();
-      }
-      return;
-    }
-    var card = e.target.closest(".card");
-    if (card) openDetail(card.dataset.id);
-  });
-
-  document.getElementById("wishFab").addEventListener("click", openWish);
-  document.getElementById("sourceBanner").addEventListener("click", function () {
-    document.getElementById("backdrop").hidden = false;
-    document.getElementById("sourceSheet").hidden = false;
-  });
-  document.getElementById("fxBtn").addEventListener("click", function () {
-    document.getElementById("backdrop").hidden = false;
-    document.getElementById("sourceSheet").hidden = false;
-  });
-  document.getElementById("backdrop").addEventListener("click", closeSheets);
-  document.getElementById("detailClose").addEventListener("click", closeSheets);
-  document.getElementById("wishClose").addEventListener("click", closeSheets);
-  document.getElementById("sourceClose").addEventListener("click", closeSheets);
-  function fetchLiveRate() {
-    var fxText = document.getElementById("fxText");
-    var fxFooter = document.getElementById("fxFooter");
-    fetch("https://open.er-api.com/v6/latest/JPY")
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (d && d.rates && typeof d.rates.KRW === "number") {
-          RATE = d.rates.KRW;
-          if (fxText) fxText.textContent = "100엔 = " + Math.round(RATE * 100).toLocaleString() + "원";
-          if (fxFooter) fxFooter.textContent = "실시간 환율 1엔 = " + RATE.toFixed(4) + "원 (open.er-api.com 자동 갱신)";
-          render();
-        }
-      }).catch(function () {});
-  }
-  var fxRf = document.getElementById("fxRefreshBtn");
-  if (fxRf) fxRf.addEventListener("click", function (e) { e.stopPropagation(); fetchLiveRate(); });
-  fetchLiveRate();
-
-  render();
-})();
-
-/* Google Apps Script private sheet request wiring */
-(function () {
-  var REQ_URL = "https://script.google.com/macros/s/AKfycby1n0Kd-fCG6shz0ve7I0bEFdDonXad0Eepo_HOGfnqNuoTJKhKFZ3Mq9DWjuVbYU_X/exec";
-  var btn = document.getElementById("reqBtn");
-  var rfBtn = document.getElementById("directRefreshBtn");
-  var sheet = document.getElementById("gasReqSheet");
-  var bg = document.getElementById("backdrop");
-  var closeBtn = document.getElementById("gasReqClose");
-  var input = document.getElementById("gasReqInput");
-  var sendBtn = document.getElementById("gasReqSend");
-  var msg = document.getElementById("gasReqMsg");
-  var toast = document.getElementById("gasToast");
-
-  function showToast(text) {
-    if (!toast) return;
-    toast.textContent = text;
-    toast.hidden = false;
-    setTimeout(function () { toast.hidden = true; }, 2400);
-  }
-  function sendGas(payload) {
-    return fetch(REQ_URL, {
+  document.getElementById("reqSubmit").addEventListener("click", function () {
+    var txt = (document.getElementById("reqText").value || "").trim();
+    if (!txt) { showToast("요청할 내용을 입력해 주세요."); return; }
+    var btn = document.getElementById("reqSubmit");
+    btn.disabled = true; btn.textContent = "보내는 중…";
+    fetch(REQ_URL, {
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ site: "hokkaido", type: state.reqType, content: txt })
+    }).then(function () {
+      document.getElementById("reqText").value = "";
+      closeAllSheets();
+      showToast("비공개 시트에 요청을 접수했어요!");
+    }).catch(function () {
+      showToast("전송에 실패했어요. 잠시 후 다시 시도해 주세요.");
+    }).finally(function () {
+      btn.disabled = false; btn.textContent = "요청 보내기";
     });
-  }
-  function openReq() {
-    if (!sheet) return;
-    msg.textContent = "";
-    if (bg) bg.hidden = false;
-    sheet.hidden = false;
-    setTimeout(function () { if (input) input.focus(); }, 80);
-  }
-  function closeReq() {
-    if (sheet) sheet.hidden = true;
-    if (bg) bg.hidden = true;
-  }
-
-  if (btn) btn.addEventListener("click", openReq);
-  if (closeBtn) closeBtn.addEventListener("click", closeReq);
-  if (bg) bg.addEventListener("click", function () { if (sheet && !sheet.hidden) closeReq(); });
-
-  if (sendBtn) sendBtn.addEventListener("click", function () {
-    var val = (input && input.value || "").trim();
-    if (!val) { msg.textContent = "장소 이름이나 링크를 입력해 주세요."; return; }
-    sendBtn.disabled = true;
-    msg.textContent = "저장하는 중…";
-    sendGas({ site: "hokkaido", type: "add", text: val })
-      .then(function () {
-        input.value = "";
-        msg.textContent = "✅ 비공개 시트에 저장됐어요!";
-        setTimeout(closeReq, 900);
-      })
-      .catch(function () {
-        msg.textContent = "전송에 실패했어요. 잠시 후 다시 시도해 주세요.";
-      })
-      .finally(function () { sendBtn.disabled = false; });
   });
 
-  if (rfBtn) rfBtn.addEventListener("click", function () {
-    rfBtn.disabled = true;
-    sendGas({ site: "hokkaido", type: "refresh", text: "직접 갱신 요청" })
-      .then(function () { showToast("↻ 비공개 시트에 갱신 요청을 남겼어요!"); })
-      .catch(function () { showToast("전송 실패 · 잠시 후 다시 시도해 주세요"); })
-      .finally(function () { setTimeout(function () { rfBtn.disabled = false; }, 1200); });
+  document.getElementById("refreshBtn").addEventListener("click", function () {
+    fetch(REQ_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ site: "hokkaido", type: "갱신", content: "수동 갱신 확인 요청" })
+    }).catch(function () {});
+    showToast("최신 점검 요청을 보냈어요!");
   });
+
+  // Scroll-to-top button
+  var topBtn = document.getElementById("topBtn");
+  window.addEventListener("scroll", function () {
+    topBtn.hidden = window.scrollY < 280;
+  }, { passive: true });
+  topBtn.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // Live JPY/KRW FX
+  fetch("https://open.er-api.com/v6/latest/JPY")
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && d.rates && d.rates.KRW) {
+        RATE = Number(d.rates.KRW);
+        var el = document.getElementById("fxFooter");
+        if (el) el.textContent = "100엔 ≈ " + Math.round(RATE * 100).toLocaleString("ko-KR") + "원 (실시간 환율)";
+      }
+    }).catch(function () {});
+
+  renderRegChips();
+  render();
 })();
