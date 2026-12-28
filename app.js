@@ -245,13 +245,14 @@
         return '<article class="split-card' + vCls + '" data-id="' + esc(it.id) + '">' +
           '<div class="split-img"><img src="' + esc(it.image) + '" alt="' + esc(it.name) + '" loading="lazy" /></div>' +
           '<div class="split-body">' +
-            '<div class="title-row"><h3 class="split-name">' + esc(it.name) + '</h3>' + badgeHtml(it, true) + '</div>' +
+            '<div class="split-head">' +
+              '<div class="title-row"><h3 class="split-name">' + esc(it.name) + '</h3>' + badgeHtml(it, true) + '</div>' +
+              '<button type="button" class="wish-btn' + wOn + '" data-wish="' + esc(it.id) + '" aria-label="저장하기">' + BM_SVG + '</button>' +
+            '</div>' +
             '<p class="split-meta"><span>' + esc(it.region) + ' · ' + esc(it.category) + '</span>' + (visited[it.id] ? '<span class="v-dot">· 다녀옴</span>' : '') + '</p>' +
             '<p class="split-desc">' + esc(it.summary || "") + '</p>' +
-            '<div class="split-foot">' +
-              '<span class="split-price">' + esc(p) + '</span>' +
-              '<button type="button" class="wish-btn' + wOn + '" data-wish="' + esc(it.id) + '" aria-label="저장하기">' + BM_SVG + '</button>' +
-            '</div></div></article>';
+            (p ? '<span class="split-price">' + esc(p) + '</span>' : '') +
+          '</div></article>';
       }).join("") + '</section>';
     }
 
