@@ -1,4 +1,5 @@
 (function () {
+  var BM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>';
   var items = Array.isArray(window.HOKKAIDO_DATA) ? window.HOKKAIDO_DATA.slice() : [];
   var WISH_KEY = "hokkaido-travel-wishlist-v1";
   var VISIT_KEY = "hokkaido-travel-visited-v1";
@@ -232,7 +233,7 @@
                 '<div class="title-row"><h3 class="rail-name">' + esc(it.name) + '</h3>' + badgeHtml(it, true) + '</div>' +
                 '<div class="rail-foot">' +
                   '<span class="rail-meta">' + esc(it.category) + (p ? ' · ' + esc(p) : '') + (visited[it.id] ? ' · 다녀옴' : '') + '</span>' +
-                  '<button type="button" class="wish-btn' + wOn + '" data-wish="' + esc(it.id) + '" aria-label="찜하기">' + (wished[it.id] ? '✓' : '+') + '</button>' +
+                  '<button type="button" class="wish-btn' + wOn + '" data-wish="' + esc(it.id) + '" aria-label="저장하기">' + BM_SVG + '</button>' +
                 '</div></div></article>';
           }).join("") + '</div></section>';
       }).join("");
@@ -249,7 +250,7 @@
             '<p class="split-desc">' + esc(it.summary || "") + '</p>' +
             '<div class="split-foot">' +
               '<span class="split-price">' + esc(p) + '</span>' +
-              '<button type="button" class="wish-btn' + wOn + '" data-wish="' + esc(it.id) + '" aria-label="찜하기">' + (wished[it.id] ? '✓' : '+') + '</button>' +
+              '<button type="button" class="wish-btn' + wOn + '" data-wish="' + esc(it.id) + '" aria-label="저장하기">' + BM_SVG + '</button>' +
             '</div></div></article>';
       }).join("") + '</section>';
     }
@@ -320,7 +321,7 @@
       facts +
       '<div class="sh-acts">' +
         '<button type="button" class="sh-btn visit' + (visited[it.id] ? ' on' : '') + '" id="dtVisit">' + (visited[it.id] ? '✓ 다녀왔음' : '다녀왔음 표시') + '</button>' +
-        '<button type="button" class="sh-btn wish' + (wished[it.id] ? ' on' : '') + '" id="dtWish">' + (wished[it.id] ? '찜 완료 ✓' : '+ 찜하기') + '</button>' +
+        '<button type="button" class="sh-btn wish' + (wished[it.id] ? ' on' : '') + '" id="dtWish">' + (wished[it.id] ? '저장됨 ✓' : '저장하기') + '</button>' +
       '</div>' +
       (links ? '<div class="sh-links">' + links + '</div>' : '');
 
@@ -405,7 +406,7 @@
     body.innerHTML =
       '<h2 class="sh-title">내 목록</h2>' +
       '<div class="list-tabs">' +
-        '<button type="button" class="lt-btn' + (state.listTab === "wish" ? ' active' : '') + '" data-lt="wish">🤍 찜한 곳 (' + wList.length + ')</button>' +
+        '<button type="button" class="lt-btn' + (state.listTab === "wish" ? ' active' : '') + '" data-lt="wish">저장한 곳 (' + wList.length + ')</button>' +
         '<button type="button" class="lt-btn' + (state.listTab === "visit" ? ' active' : '') + '" data-lt="visit">✅ 다녀온 곳 (' + vList.length + ')</button>' +
       '</div>' +
       (cur.length ? cur.map(function (it) {
@@ -414,7 +415,7 @@
           '<div class="mini-meta"><div class="mini-name">' + esc(it.name) + '</div><div class="mini-sub">' + esc(it.region) + ' · ' + esc(it.category) + '</div></div>' +
           '<button type="button" class="mini-del" data-mdel="' + esc(it.id) + '" aria-label="제거">✕</button>' +
         '</div>';
-      }).join("") : '<div class="empty-note">' + (state.listTab === "wish" ? '아직 찜한 곳이 없어요.<br>카드 오른쪽 + 버튼으로 담아 보세요.' : '아직 기록한 곳이 없어요.<br>상세 창에서 다녀왔음을 눌러 보세요.') + '</div>');
+      }).join("") : '<div class="empty-note">' + (state.listTab === "wish" ? '아직 저장한 곳이 없어요.<br>카드 오른쪽 책갈피로 담아 보세요.' : '아직 기록한 곳이 없어요.<br>상세 창에서 다녀왔음을 눌러 보세요.') + '</div>');
 
     body.querySelectorAll("[data-lt]").forEach(function (b) {
       b.addEventListener("click", function () { state.listTab = b.getAttribute("data-lt"); openListSheet(); });
