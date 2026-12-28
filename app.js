@@ -469,3 +469,72 @@
 
   render();
 })();
+
+/* Google Apps Script private sheet request wiring */
+(function () {
+  var REQ_URL = "https://script.google.com/macros/s/AKfycby1n0Kd-fCG6shz0ve7I0bEFdDonXad0Eepo_HOGfnqNuoTJKhKFZ3Mq9DWjuVbYU_X/exec";
+  var btn = document.getElementById("reqBtn");
+  var rfBtn = document.getElementById("directRefreshBtn");
+  var sheet = document.getElementById("gasReqSheet");
+  var bg = document.getElementById("backdrop");
+  var closeBtn = document.getElementById("gasReqClose");
+  var input = document.getElementById("gasReqInput");
+  var sendBtn = document.getElementById("gasReqSend");
+  var msg = document.getElementById("gasReqMsg");
+  var toast = document.getElementById("gasToast");
+
+  function showToast(text) {
+    if (!toast) return;
+    toast.textContent = text;
+    toast.hidden = false;
+    setTimeout(function () { toast.hidden = true; }, 2400);
+  }
+  function sendGas(payload) {
+    return fetch(REQ_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+  }
+  function openReq() {
+    if (!sheet) return;
+    msg.textContent = "";
+    if (bg) bg.hidden = false;
+    sheet.hidden = false;
+    setTimeout(function () { if (input) input.focus(); }, 80);
+  }
+  function closeReq() {
+    if (sheet) sheet.hidden = true;
+    if (bg) bg.hidden = true;
+  }
+
+  if (btn) btn.addEventListener("click", openReq);
+  if (closeBtn) closeBtn.addEventListener("click", closeReq);
+  if (bg) bg.addEventListener("click", function () { if (sheet && !sheet.hidden) closeReq(); });
+
+  if (sendBtn) sendBtn.addEventListener("click", function () {
+    var val = (input && input.value || "").trim();
+    if (!val) { msg.textContent = "장소 이름이나 링크를 입력해 주세요."; return; }
+    sendBtn.disabled = true;
+    msg.textContent = "저장하는 중…";
+    sendGas({ site: "hokkaido", type: "add", text: val })
+      .then(function () {
+        input.value = "";
+        msg.textContent = "✅ 비공개 시트에 저장됐어요!";
+        setTimeout(closeReq, 900);
+      })
+      .catch(function () {
+        msg.textContent = "전송에 실패했어요. 잠시 후 다시 시도해 주세요.";
+      })
+      .finally(function () { sendBtn.disabled = false; });
+  });
+
+  if (rfBtn) rfBtn.addEventListener("click", function () {
+    rfBtn.disabled = true;
+    sendGas({ site: "hokkaido", type: "refresh", text: "직접 갱신 요청" })
+      .then(function () { showToast("↻ 비공개 시트에 갱신 요청을 남겼어요!"); })
+      .catch(function () { showToast("전송 실패 · 잠시 후 다시 시도해 주세요"); })
+      .finally(function () { setTimeout(function () { rfBtn.disabled = false; }, 1200); });
+  });
+})();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#ffffff" />
   <title>홋카이도 여행 가이드</title>
-  <link rel="stylesheet" href="styles.css?v=20261228a" />
+  <link rel="stylesheet" href="styles.css?v=20261228b" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Ctext%20y%3D%27.9em%27%20font-size%3D%2790%27%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E" />
 </head>
 <body>
@@ -33,7 +33,7 @@
     <header class="topbar">
       <div class="topbar-head">
         <h1 class="title">❄️ 홋카이도 여행 가이드 <span class="count-badge" id="totalBadge">100곳</span></h1>
-        <div class="head-right"><button type="button" class="date-pill" id="fxRefreshBtn" aria-label="기준일 안내">12/28 기준</button><button type="button" class="req-pill" id="reqBtn" onclick="window.open('https://github.com/hokkaido-notes/hokkaido-notes.github.io/issues/new?title=%5B%EC%9E%A5%EC%86%8C%20%EC%B6%94%EA%B0%80%5D%20&body=%EC%9E%A5%EC%86%8C%20%EC%9D%B4%EB%A6%84%3A%20%0A%EC%A7%80%EC%97%AD%3A%20%0A%EB%A7%81%ED%81%AC(%EC%9D%B8%EC%8A%A4%ED%83%80%C2%B7%EA%B5%AC%EA%B8%80%EB%A7%B5)%20%EB%98%90%EB%8A%94%20%EB%A9%94%EB%AA%A8%3A%20', '_blank', 'noopener')">+ 요청</button><button type="button" class="rf-pill" id="directRefreshBtn" aria-label="갱신 요청" onclick="window.open('https://github.com/hokkaido-notes/hokkaido-notes.github.io/issues/new?title=%5B%EC%A0%95%EB%B3%B4%20%EA%B0%B1%EC%8B%A0%20%EC%9A%94%EC%B2%AD%5D%20&body=%EA%B0%B1%EC%8B%A0%EC%9D%B4%20%ED%95%84%EC%9A%94%ED%95%9C%20%EC%9E%A5%EC%86%8C%20%EB%98%90%EB%8A%94%20%EC%A0%84%EC%B2%B4%20%EC%A0%90%EA%B2%80%20%EC%9A%94%EC%B2%AD%3A%20', '_blank', 'noopener')">↻</button></div>
+        <div class="head-right"><button type="button" class="date-pill" id="fxRefreshBtn" aria-label="기준일 안내">12/28 기준</button><button type="button" class="req-pill" id="reqBtn">+ 요청</button><button type="button" class="rf-pill" id="directRefreshBtn" aria-label="갱신 요청">↻</button></div>
       </div>
 
       <div class="controls">
@@ -133,7 +133,21 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261228a"></script>
-  <script src="app.js?v=20261228a"></script>
+  <div class="sheet" id="gasReqSheet" role="dialog" aria-modal="true" aria-labelledby="gasReqTitle" hidden>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="gasReqTitle">+ 장소 추가 요청</h2>
+      <button type="button" class="sheet-close" id="gasReqClose" aria-label="닫기">×</button>
+    </div>
+    <div class="sheet-body">
+      <p class="d-text">추가하고 싶은 장소 이름이나 인스타·구글맵 링크를 한 줄로 적어 주세요. 비공개 시트에 바로 저장되며 공개 기록은 남지 않아요.</p>
+      <textarea id="gasReqInput" class="gas-input" rows="3" maxlength="300" placeholder="예: 삿포로 모리히코 커피 / https://maps.app.goo.gl/..."></textarea>
+      <button type="button" class="gas-send-btn" id="gasReqSend">시트에 저장하기</button>
+      <p class="gas-msg" id="gasReqMsg" aria-live="polite"></p>
+    </div>
+  </div>
+  <div class="gas-toast" id="gasToast" hidden></div>
+
+  <script src="data.js?v=20261228b"></script>
+  <script src="app.js?v=20261228b"></script>
 </body>
 </html>
