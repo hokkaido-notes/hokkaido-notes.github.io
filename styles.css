@@ -1705,3 +1705,20 @@ footer {
   -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%) !important;
   mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%) !important;
 }
+
+/* === v4.2: Source banner sits cleanly BELOW search/region/category toolbar (exact conbini-list rhythm!) === */
+.result-bar--compact {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  padding: 2px 0 8px !important;
+}
+.source-banner-row {
+  margin: 2px 0 12px !important;
+}
+.source-banner-row .result-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
