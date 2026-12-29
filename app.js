@@ -490,7 +490,7 @@
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ site: "hokkaido", type: state.reqType, content: txt })
+      body: JSON.stringify({ site: "hokkaido", type: state.reqType, text: txt })
     }).then(function () {
       document.getElementById("reqText").value = "";
       closeAllSheets();
@@ -542,7 +542,7 @@
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ site: "hokkaido", type: "refresh", content: "직접 갱신 요청" })
+      body: JSON.stringify({ site: "hokkaido", type: "refresh", text: "직접 갱신 요청" })
     }).then(function () { return true; }).catch(function () { return false; });
     Promise.all([fetchLiveFx(), reloadLatestData(), sentReq]).then(function (res) {
       var okFx = res[0], okData = res[1], okReq = res[2];
