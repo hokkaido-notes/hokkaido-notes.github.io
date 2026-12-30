@@ -3,7 +3,7 @@
   var items = Array.isArray(window.HOKKAIDO_DATA) ? window.HOKKAIDO_DATA.slice() : [];
   var WISH_KEY = "hokkaido-travel-wishlist-v1";
   var VISIT_KEY = "hokkaido-travel-visited-v1";
-  var REQ_URL = "https://script.google.com/macros/s/AKfycby1n0Kd-fCG6shz0ve7I0bEFdDonXad0Eepo_HOGfnqNuoTJKhKFZ3Mq9DWjuVbYU_X/exec";
+  var REQ_URL = "https://script.google.com/macros/s/AKfycbyYHHltUaDlSt7u6ibXT9vXnUaIlz2BoyPnmYxtwYFY9PineDBchQ3OMKa7Jva1-Aw6/exec";
   var RATE = 9.0; // fallback JPY->KRW (live fetched below)
 
   var state = {
